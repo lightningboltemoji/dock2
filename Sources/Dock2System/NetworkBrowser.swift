@@ -1,14 +1,12 @@
 import Foundation
 import Network
 
-/// The file servers the local network announces over Bonjour, for Files' Network. Starting it the first time
-/// raises macOS's Local Network prompt.
+/// The file servers the local network announces over Bonjour, for Files' Network. macOS answers it whether or
+/// not dock2 may reach them: `LocalNetwork` says that.
 @MainActor
 public final class NetworkBrowser {
     /// `smb://<instance>._smb._tcp.local`, the host a share mounted from one is remounted by.
     public private(set) var servers: [URL] = []
-    /// macOS refused Local Network: nothing will be announced.
-    public private(set) var isDenied = false
     public var onChange: (() -> Void)?
     private var browser: NWBrowser?
 
@@ -26,15 +24,6 @@ public final class NetworkBrowser {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.servers = servers.sorted { Servers.name(of: $0).localizedStandardCompare(Servers.name(of: $1)) == .orderedAscending }
-                self.onChange?()
-            }
-        }
-        browser.stateUpdateHandler = { [weak self] state in
-            let denied: Bool
-            if case .waiting(let error) = state, case .dns(let code) = error, code == kDNSServiceErr_PolicyDenied { denied = true } else { denied = false }
-            MainActor.assumeIsolated {
-                guard let self, self.isDenied != denied else { return }
-                self.isDenied = denied
                 self.onChange?()
             }
         }

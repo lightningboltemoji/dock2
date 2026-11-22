@@ -78,6 +78,16 @@ import Testing
         #expect(server.appendingPathComponent("Time Machine") == Servers.address(of: "Time Machine", on: server))
     }
 
+    @Test func aServerIsOnTheLocalNetworkByItsName() {
+        #expect(Servers.isLocal(server))
+        #expect(Servers.isLocal(URL(string: "smb://someone@Synology._smb._tcp.local./Time%20Machine")!))
+        #expect(Servers.isLocal(Servers.url(host: "Office NAS._smb._tcp.LOCAL")))
+        #expect(Servers.isLocal(URL(string: "smb://192.168.1.200")!) && Servers.isLocal(URL(string: "smb://nas")!))
+        // Reached some other way, as over a VPN, it fails as itself, not as Local Network.
+        #expect(!Servers.isLocal(URL(string: "smb://nas.example.com")!) && !Servers.isLocal(URL(string: "smb://100.64.0.7")!))
+        #expect(!Servers.isLocal(Servers.network))
+    }
+
     @Test func networkIsAboveServersAndServersAboveShares() {
         #expect(Servers.parent(of: Servers.network) == nil)
         #expect(Servers.parent(of: server) == Servers.network)

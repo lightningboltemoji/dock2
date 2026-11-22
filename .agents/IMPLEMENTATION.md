@@ -1109,6 +1109,19 @@ Look do nothing there, a row there drags out only once mounted, and nothing drop
 for done, Files comes back (`onReturn`), unless it was cancelled. `smb://` in the field, the path bar or
 `dock2 files` goes to that server.
 
+Whether macOS lets dock2 onto the local network is `LocalNetwork` (System): a UDP connection to the mDNS
+group, which sends nothing, held open while Files shows anything remote. Its path is refused
+(`localNetworkDenied`) while the switch is off or the prompt unanswered, and follows the answer as it changes; a
+Bonjour browse is answered either way and says nothing, as the router's address is never refused. The first
+raises macOS's prompt and sets `askedLocalNetwork`. Refused, a server or share on the local network by its
+name (`Servers.isLocal`: `.local`, no domain, a private address) is not tried: its column says dock2 isn't
+allowed there, over Open System Settings…, and Network says it beneath the servers it lists (a column's message
+lies beneath its rows when it has any). A server reached some other way, a VPN's, is tried, and no answer from
+it while refused is laid at Local Network's door (`ServerProblem.localNetwork`). Allowed again, what failed for
+it is dropped and tried as its column shows. Local Network's pane has no anchor (`Privacy_LocalNetwork` and five
+other spellings land on Privacy & Security), so its buttons open Privacy & Security and the text names the row.
+`DOCK2_LOCAL_NETWORK=off` reads it as refused.
+
 **Operations** (`FileOperations`, System) run one at a time on a queue of their own. A copy is
 `copyfile` with `COPYFILE_CLONE | COPYFILE_RECURSIVE`, a clone on one volume (300 MB in 1 ms against
 124 ms copied), written under a hidden name and renamed when whole, so a cancelled one leaves nothing.
@@ -1537,7 +1550,8 @@ than listed, and Files and Folders' pane, `Privacy_FilesAndFolders`, checked lik
 preflight tells from off and the pasteboard's `.default` says — each with Request Access…, enabled while macOS
 would prompt (Accessibility's comes back until allowed, the others' once; only a prompt lists dock2 in the
 pane), and its pane, `Privacy_Accessibility`, `Privacy_ScreenCapture`, `Privacy_Pasteboard`, the last's anchor
-checked in System Settings) and About (version, the settings
+checked in System Settings; Local Network through `LocalNetwork`, followed while the section shows once dock2
+has asked, since reading asks — not asked until then, with Request Access… — and Privacy & Security) and About (version, the settings
 file, opened — created first with its starter comments if there is none — the first launch again, logs,
 Quit). Above every section, what the file gets wrong, line by line, and a button to open it; and, while it
 can't be read, that nothing changed is saved. `SettingsNavigation` opens the window at a
@@ -1703,7 +1717,12 @@ not showing is refused. The CLI exits 69 when no dock2 is listening.
 - Servers: SMB alone, the one file system this Mac had a server of; NFS has a plugin of the same interface,
   unlisted. Seen against one Synology already connected: a server not connected — its guest listing, Not
   Connected, a first sign-in — and one that does not answer were not; nor a server with a space in its name.
-  Local Network was never asked: the debug build browses and mounts as the terminal it runs from.
+  Local Network was seen in a VM with the app bundle: prompted, refused, then switched on in System Settings while
+  Settings → Permissions showed, Files listing the VM's own server once it was. Its states were measured on
+  this Mac with a probe app of its own id against the Synology. Not seen: a listing or mount already under way
+  when it is refused, laid at its door; and a grant System Settings shows on while macOS refuses the app, as
+  dock2's own once was, there the browse answered and the server's connection failed, and the mDNS group's
+  path is taken to fail with it.
 - The calculator answers no currency: fend asks its host for exchange rates, and dock2 gives none. Its row
   was not measured against Spotlight's answer.
 - Plugins: Bitwarden's sign-in against its own servers is untried, the flow tested against answers sealed

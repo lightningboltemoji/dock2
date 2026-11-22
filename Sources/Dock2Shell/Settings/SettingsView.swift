@@ -569,6 +569,10 @@ private struct PermissionsSection: View {
     @State private var accessibility = PromptedPermission.accessibility.answer
     @State private var screenRecording = PromptedPermission.screenRecording.answer
     @State private var paste = PromptedPermission.pasteFromOtherApps.answer
+    /// Read only once dock2 has asked, since reading asks.
+    @State private var askedLocalNetwork = false
+    @State private var localNetwork: LocalNetwork.Access?
+    @State private var localNetworkWatch = LocalNetwork()
 
     var body: some View {
         Section {
@@ -602,6 +606,16 @@ private struct PermissionsSection: View {
             }
         }
         .onAppear { readFolders() }
+        Section {
+            localNetworkStatus
+        } header: {
+            Text("Network")
+        }
+        .onAppear {
+            askedLocalNetwork = model[Settings.askedLocalNetwork]
+            if askedLocalNetwork { watchLocalNetwork() }
+        }
+        .onDisappear { localNetworkWatch.stop() }
         Section {
             prompted(.accessibility, "Accessibility", answer: accessibility,
                      detail: "Shows apps’ badges and minimized windows on the dock, and Finder while it has a window open; sends the paste from clipboard history. Without it, ↩ copies instead.")
@@ -644,6 +658,41 @@ private struct PermissionsSection: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
+    }
+
+    /// Its state as a connection finds it, followed while it shows; macOS's prompt until it has been asked. Its
+    /// pane has no address of its own, so the way there is said.
+    @ViewBuilder
+    private var localNetworkStatus: some View {
+        status("Local Network", granted: localNetwork == .allowed,
+               detail: "Lists the file servers on your network in Files and connects to them; lets plugins reach the devices they name.",
+               state: localNetworkState)
+        if localNetwork != .allowed {
+            HStack {
+                Button("Request Access…") { watchLocalNetwork() }
+                    .disabled(askedLocalNetwork)
+                Button("Open System Settings…") { NSWorkspace.shared.open(LocalNetwork.pane) }
+            }
+            if askedLocalNetwork {
+                Text("Turn Dock2 on in Privacy & Security → Local Network.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var localNetworkState: String {
+        guard askedLocalNetwork else { return "Not asked" }
+        switch localNetwork {
+        case .allowed: return "Allowed"
+        case .denied: return "Not allowed"
+        case nil: return "Unknown"
+        }
+    }
+
+    private func watchLocalNetwork() {
+        askedLocalNetwork = true
+        localNetworkWatch.onChange = { localNetwork = localNetworkWatch.access }
+        localNetworkWatch.watch(settings: model.store)
     }
 
     private static func state(_ answer: PromptedPermission.Answer) -> String {

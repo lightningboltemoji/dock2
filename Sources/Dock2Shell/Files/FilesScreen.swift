@@ -77,12 +77,22 @@ final class FilesScreen: Screen {
     private var volumes: [NSObjectProtocol] = []
     /// Network's servers, browsed while Files shows Network.
     private let browser = NetworkBrowser()
+    /// Whether macOS lets dock2 onto the local network, followed while Files shows anything on it.
+    private let localNetwork = LocalNetwork()
 
     /// A server's shares, or a share's mount: asked for once, kept until Try Again ([servers](product/files/README.md#servers)).
     private enum Fetch<Value> {
         case waiting
         case done(Value)
         case failed(ServerProblem)
+
+        var problem: ServerProblem? {
+            if case .failed(let problem) = self { problem } else { nil }
+        }
+
+        var isDone: Bool {
+            if case .done = self { true } else { false }
+        }
     }
 
     private var shareListings: [URL: Fetch<ShareListing.Listing>] = [:]
@@ -110,6 +120,7 @@ final class FilesScreen: Screen {
         files.columns.onEject = { [weak self] entry in self?.eject(entry) }
         pathBar.onEject = { [weak self] place in self?.eject(place) }
         browser.onChange = { [weak self] in self?.render() }
+        localNetwork.onChange = { [weak self] in self?.localNetworkChanged() }
         pathBar.onDrop = { [weak self] urls, folder, moving in self?.put(urls, into: folder, moving: moving) }
         pathBar.onGo = { [weak self] url in self?.go(to: url) }
         pathBar.tabs.onSelect = { [weak self] index in self?.showTab(index) }
@@ -357,6 +368,7 @@ final class FilesScreen: Screen {
         closeQuickLook()
         problems = [:]
         browser.stop()
+        localNetwork.stop()
         steppedAsideForSignIn = signingIn > 0 && NSWorkspace.shared.frontmostApplication?.bundleIdentifier == Self.signIn
     }
 
@@ -397,7 +409,9 @@ final class FilesScreen: Screen {
             case .success(let entries):
                 // By spelling, cheap for every item; a link into a closed folder shows locked once opened.
                 let locked = Set(entries.filter { $0.isFolder && $0.url.isFileURL && closedBySpelling($0.url) }.map(\.url))
-                return ColumnView.Listing(folder: column.folder, entries: entries, selection: column.selection, problems: problems, locked: locked)
+                let note = note(on: column.folder)
+                return ColumnView.Listing(folder: column.folder, entries: entries, selection: column.selection, message: note?.text,
+                                          problems: problems, locked: locked, button: note?.button)
             case .failure(let error):
                 return ColumnView.Listing(folder: column.folder, entries: [], selection: [], message: Self.describe(error),
                                           button: Self.button(for: error))
@@ -1010,6 +1024,7 @@ final class FilesScreen: Screen {
     /// Network's servers, a server's shares, a share mounting: what their columns list, fetched as they are
     /// first shown ([servers](product/files/README.md#servers)).
     private func remoteListing(_ folder: URL) -> Result<[FileEntry], Error> {
+        localNetwork.watch(settings: settings)
         if folder == Servers.network {
             browser.start()
             let announced = Set(browser.servers)
@@ -1017,19 +1032,20 @@ final class FilesScreen: Screen {
             let entries = urls.map { url in
                 FileEntry(remote: .server, url: url, name: Servers.name(of: url), ejects: servers.contains { $0.url == url })
             }
-            if entries.isEmpty {
-                return .failure(browser.isDenied ? ColumnMessage(text: "Dock2 isn't allowed to see the local network.", button: "Open Settings…")
-                                                 : ColumnMessage(text: "No servers found."))
-            }
+            // Kept off the local network, the column says so in their place (`note`).
+            if entries.isEmpty, localNetwork.access != .denied { return .failure(ColumnMessage(text: "No servers found.")) }
             return .success(FinderOrder.sorted(entries, name: \.name, isFolder: { _ in false }))
         }
         if Servers.isServer(folder) {
+            if blocked(folder), shareListings[folder]?.isDone != true { return .failure(Self.localNetworkOff) }
             switch shareListings[folder] {
             case nil:
                 list(folder)
                 return .failure(ColumnMessage(text: "Connecting…"))
             case .waiting:
                 return .failure(ColumnMessage(text: "Connecting…"))
+            case .failed(.localNetwork):
+                return .failure(Self.localNetworkOff)
             case .failed(let problem):
                 return .failure(ColumnMessage(text: Self.describe(problem, at: folder), button: problem == .needsSignIn ? "Connect As…" : "Try Again"))
             case .done(let listing):
@@ -1042,6 +1058,7 @@ final class FilesScreen: Screen {
             }
         }
         guard Servers.isShare(folder) else { return .success([]) }
+        if blocked(folder) { return .failure(Self.localNetworkOff) }
         // A share is mounted as it is selected, as Finder's columns do.
         switch mounts[folder] {
         case nil:
@@ -1049,9 +1066,36 @@ final class FilesScreen: Screen {
             return .failure(ColumnMessage(text: "Connecting…"))
         case .waiting, .done:
             return .failure(ColumnMessage(text: "Connecting…"))
+        case .failed(.localNetwork):
+            return .failure(Self.localNetworkOff)
         case .failed(let problem):
             return .failure(ColumnMessage(text: Self.describe(problem, at: folder), button: problem == .cancelled ? "Connect" : "Try Again"))
         }
+    }
+
+    /// Beneath a column's items: on Network, while macOS keeps dock2 off the local network, why the servers
+    /// found can't be opened.
+    private func note(on folder: URL) -> ColumnMessage? {
+        folder == Servers.network && localNetwork.access == .denied ? Self.localNetworkOff : nil
+    }
+
+    /// macOS keeps dock2 off the local network, where `url`'s server is by its name: nothing is tried.
+    private func blocked(_ url: URL) -> Bool {
+        localNetwork.access == .denied && Servers.isLocal(url)
+    }
+
+    /// No answer, while macOS keeps dock2 off the local network, is what that looks like from here.
+    private func blamed(_ problem: ServerProblem) -> ServerProblem {
+        problem == .unreachable && localNetwork.access == .denied ? .localNetwork : problem
+    }
+
+    /// Allowed again: what failed for want of it is tried again as its column shows.
+    private func localNetworkChanged() {
+        if localNetwork.access == .allowed {
+            shareListings = shareListings.filter { $0.value.problem != .localNetwork }
+            mounts = mounts.filter { $0.value.problem != .localNetwork }
+        }
+        render()
     }
 
     private func list(_ server: URL) {
@@ -1060,7 +1104,7 @@ final class FilesScreen: Screen {
             guard let self, case .waiting = self.shareListings[server] else { return }
             switch result {
             case .success(let listing): self.shareListings[server] = .done(listing)
-            case .failure(let problem): self.shareListings[server] = .failed(problem)
+            case .failure(let problem): self.shareListings[server] = .failed(self.blamed(problem))
             }
             self.render()
         }
@@ -1084,7 +1128,7 @@ final class FilesScreen: Screen {
                 self.places = Places.all
                 if let point = points.first { self.state.moved(address, to: point) }
             case .failure(let problem):
-                self.mounts[address] = .failed(problem)
+                self.mounts[address] = .failed(self.blamed(problem))
             }
             self.render()
         }
@@ -1097,7 +1141,7 @@ final class FilesScreen: Screen {
         ShareMount.mount(Servers.address(of: nil, on: server), signIn: true) { [weak self] result in
             guard let self else { return }
             defer { self.signedIn(result.isSuccess) }
-            if case .failure(let problem) = result, problem != .cancelled { self.toast?(Self.describe(problem, at: server)) }
+            if case .failure(let problem) = result, problem != .cancelled { self.toast?(Self.describe(self.blamed(problem), at: server)) }
             self.servers = Servers.connected
             self.places = Places.all
             self.shareListings[server] = nil
@@ -1109,10 +1153,13 @@ final class FilesScreen: Screen {
     /// Local Network's switch.
     private func messageButton(in folder: URL) {
         guard !folder.isFileURL else { return allowAccess(to: folder) }
-        if folder == Servers.network {
-            NSWorkspace.shared.open(Self.localNetworkPane)
+        let problem = Servers.isServer(folder) ? shareListings[folder]?.problem : mounts[folder]?.problem
+        if folder == Servers.network || blocked(folder) || problem == .localNetwork {
+            NSWorkspace.shared.open(LocalNetwork.pane)
             onDismiss?()
-        } else if Servers.isServer(folder) {
+            return
+        }
+        if Servers.isServer(folder) {
             if case .failed(.needsSignIn) = shareListings[folder] { return connect(as: folder) }
             shareListings[folder] = nil
         } else {
@@ -1121,11 +1168,13 @@ final class FilesScreen: Screen {
         render()
     }
 
-    static let localNetworkPane = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork")!
+    static let localNetworkOff = ColumnMessage(text: "Dock2 isn't allowed on the local network. Turn it on in Privacy & Security → Local Network.",
+                                               button: "Open System Settings…")
 
     static func describe(_ problem: ServerProblem, at url: URL) -> String {
         let name = Servers.server(of: url).map(Servers.name(of:)) ?? url.absoluteString
         switch problem {
+        case .localNetwork: return localNetworkOff.text
         case .unreachable: return "“\(name)” can't be reached."
         case .needsSignIn, .cancelled: return "Not Connected"
         case .failed(let code) where code > 0: return "“\(name)”: \(POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO).localizedDescription)"

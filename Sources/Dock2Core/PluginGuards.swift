@@ -163,9 +163,12 @@ public struct HostPort: Hashable, Sendable {
 
     /// On this Mac or the local network, by its spelling: localhost, a `.local` name, a name without a domain,
     /// or an address that is loopback, private or link-local.
-    public var isLocal: Bool {
+    public var isLocal: Bool { Self.isLocal(host: host) }
+
+    /// `isLocal` for a host alone, in lower case.
+    public static func isLocal(host: String) -> Bool {
         if host == "localhost" || host.hasSuffix(".localhost") || host.hasSuffix(".local") { return true }
-        if let local = Self.isLocalAddress(host) { return local }
+        if let local = isLocalAddress(host) { return local }
         return !host.contains(".")
     }
 

@@ -218,7 +218,7 @@ final class ColumnView: NSView, NSTableViewDataSource, NSTableViewDelegate {
         var folder: URL
         var entries: [FileEntry]
         var selection: [URL]
-        /// Shown in place of the items: a place macOS keeps closed, or an error.
+        /// Shown in place of the items — a place macOS keeps closed, an error — or beneath them, about them.
         var message: String?
         /// Beside each name, where it is: for search's results.
         var details: [URL: String] = [:]
@@ -365,7 +365,7 @@ final class ColumnView: NSView, NSTableViewDataSource, NSTableViewDelegate {
         updating = true
         defer { updating = false }
         folder = listing.folder
-        isClosed = listing.message != nil
+        isClosed = listing.message != nil && listing.entries.isEmpty
         let problems = listing.problems.filter { url, _ in listing.entries.contains { $0.url == url } }
         if listing.details != details || problems != self.problems || listing.locked != locked {
             details = listing.details
@@ -408,10 +408,20 @@ final class ColumnView: NSView, NSTableViewDataSource, NSTableViewDelegate {
         let start = NSNumber(value: Double(Self.fadeStart / height)), end = NSNumber(value: Double(FilesLayout.bandInset / height))
         scrollEdges.locations = [start, end, NSNumber(value: 1 - end.doubleValue), NSNumber(value: 1 - start.doubleValue)]
         CATransaction.commit()
-        message.frame = CGRect(x: 16, y: bounds.height / 2 - 30, width: bounds.width - 32, height: 60)
         let button = messageButton.fittingSize
-        messageButton.frame = CGRect(x: (bounds.width - button.width) / 2, y: message.frame.minY - button.height + 12,
-                                   width: button.width, height: button.height)
+        if entries.isEmpty {
+            message.frame = CGRect(x: 16, y: bounds.height / 2 - 30, width: bounds.width - 32, height: 60)
+            messageButton.frame = CGRect(x: (bounds.width - button.width) / 2, y: message.frame.minY - button.height + 12,
+                                         width: button.width, height: button.height)
+        } else {
+            // Beneath the last row, at its height.
+            let width = bounds.width - 32
+            let height = (message.cell?.cellSize(forBounds: CGRect(x: 0, y: 0, width: width, height: .greatestFiniteMagnitude)).height ?? 0).rounded(.up)
+            let rowsEnd = bounds.height - FilesLayout.bandInset - CGFloat(entries.count) * Self.rowHeight
+            message.frame = CGRect(x: 16, y: rowsEnd - 12 - height, width: width, height: height)
+            messageButton.frame = CGRect(x: (bounds.width - button.width) / 2, y: message.frame.minY - button.height - 6,
+                                         width: button.width, height: button.height)
+        }
     }
 
     var selected: [FileEntry] { table.selectedRowIndexes.map { entries[$0] } }

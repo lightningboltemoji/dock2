@@ -81,6 +81,9 @@ A file server is one place, as in Finder's sidebar: the shares mounted from it a
   to it. **Connect As…** — in ⌘K on a server or between its shares — asks it for another name.
 - **A server that does not answer** in 15 seconds: its column says so, over Try Again. A share that will not
   mount says why in its column, over Try Again.
+- **Local Network off** ([permissions](../system/permissions.md)): a server on the local network is not tried.
+  Its column, and a share's, say that dock2 isn't allowed on the local network, over Open System Settings…;
+  Network says it beneath the servers it still lists. Allowed again, they are listed as they show.
 
 ## Tabs
 

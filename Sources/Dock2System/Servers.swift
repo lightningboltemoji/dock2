@@ -48,6 +48,13 @@ public enum Servers {
         !url.isFileURL && schemes.contains(url.scheme ?? "") && url.host != nil && (url.path.isEmpty || url.path == "/")
     }
 
+    /// On the local network by its host's spelling, as a server Bonjour announced always is: where Local
+    /// Network keeps dock2 out.
+    public static func isLocal(_ url: URL) -> Bool {
+        guard let host = url.host(percentEncoded: false)?.lowercased() else { return false }
+        return HostPort.isLocal(host: host.hasSuffix(".") ? String(host.dropLast()) : host)
+    }
+
     /// A share's address, `smb://<host>/<share>`: a share not mounted.
     public static func isShare(_ url: URL) -> Bool {
         !url.isFileURL && schemes.contains(url.scheme ?? "") && url.host != nil && url.path.count > 1
@@ -132,6 +139,8 @@ public enum ServerProblem: Error, Equatable, Sendable {
     case needsSignIn
     /// The person closed macOS's window.
     case cancelled
+    /// macOS keeps dock2 off the local network, where the server is: no answer looks like this from there.
+    case localNetwork
     case failed(Int32)
 
     init(_ status: Int32) {

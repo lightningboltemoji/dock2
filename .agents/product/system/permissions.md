@@ -12,14 +12,16 @@ offered or first used, says why in a sentence, and still works, in a lesser way,
 | **pasteboard access** | reading the clipboard, if the user has set dock2 to be asked or denied | when macOS reports either, or from Settings → Permissions | the history pauses |
 | **Automation**, per app | Now Playing's fallback, for players the system service does not cover | at first use, per player | that player is not shown |
 | **Contacts**, **Calendars** | _Later_: sources, if they are added | at first use | — |
-| **Local Network** | Network in Files: the servers the local network announces, and connecting to them ([servers](../files/README.md#servers)) | the first time Network opens; macOS prompts | Network lists only the servers you are connected to. **Open:** whether shares still mount |
+| **Local Network** | Network in Files: the servers the local network announces, and connecting to them ([servers](../files/README.md#servers)); plugins' `local-network` | the first time Files shows Network or a server, or from Settings → Permissions; macOS prompts | no server on the local network can be listed or mounted, and Files says so where it would have shown one |
 | **Screen Recording** | minimised windows' pictures on the dock | the first time in a run the dock shows a minimised window, which needs Accessibility, or from Settings → Permissions; macOS prompts until it is answered | their tiles are blank windows in their shapes |
 | **Input Monitoring** | never: dock2 has the keyboard whenever it needs keys | — | — |
 
 Settings → Permissions shows each one's state and opens its pane in System Settings. Where macOS has a
-prompt — Accessibility, Screen Recording, pasteboard access — it also asks, while the prompt will still come:
-only a prompt lists dock2 in the pane. Full Disk Access has none, and dock2 is listed in its pane once it has
-looked for it.
+prompt — Accessibility, Screen Recording, pasteboard access, Local Network — it also asks, while the prompt
+will still come: only a prompt lists dock2 in the pane. Full Disk Access has none, and dock2 is listed in its
+pane once it has looked for it. Local Network's state is what a connection finds, not the switch, so a switch
+that shows on while macOS refuses dock2 reads as not allowed; its pane can't be opened directly, so its button
+opens Privacy & Security and the row says where to look.
 
 **Open:** where the dock says why it wants Screen Recording. Clipboard history says it in the notice its
 first paste brings; the dock has no such place. Until one is designed, macOS's prompt comes alone, and

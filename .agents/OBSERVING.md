@@ -396,3 +396,10 @@ out round its corner, as the pane's does, cannot be traced: read one row of pixe
   bundle id, started with `open -n`. To clean up, `tccutil reset All <id>`. It finds the bundle through
   LaunchServices, which skips `/private/tmp`, so copy the probe to `~/Applications`, `lsregister -f` it,
   reset, then delete it.
+- Local Network is not TCC. Its rules are in the world-readable `/Library/Preferences/com.apple.networkextension.plist`,
+  a keyed archive: each `NEPathRule` by `SigningIdentifier`, `MulticastPreferenceSet` false until the prompt is
+  answered, `DenyMulticast` the answer. A probe's row stays in the pane after the probe is deleted. Read the state from
+  a connection's path, never a Bonjour browse, which is answered either way. A VM enforces it and prompts for an app
+  bundle; a bare binary is refused there without a prompt, and on this Mac runs as its terminal. Drive System Settings
+  there with a `CGEvent` tool run through `tart exec`: the app bundle has no Accessibility in the VM, so its own
+  `debug click` lands nowhere.

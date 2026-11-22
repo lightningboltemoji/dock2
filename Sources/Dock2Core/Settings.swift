@@ -164,6 +164,9 @@ public enum Settings {
     /// What the user chose to let dock2 see ([access](../../.agents/product/files/access.md)); macOS's grant
     /// is per Mac, so the choice is too.
     public static let fileAccess = SettingKey(machine: "fileAccess", FileAccessChoice.notAsked)
+    /// dock2 has reached for the local network, which raises macOS's prompt until it is answered: Settings
+    /// reads Local Network only after.
+    public static let askedLocalNetwork = SettingKey(machine: "askedLocalNetwork", false)
     /// Does from anywhere what choosing the Files tile does.
     public static let filesShortcut = SettingKey(["files", "shortcut"], Shortcut.none, .shortcut(takesSpotlight: false),
                                                  help: "Opens Files from anywhere, and closes it again.")
