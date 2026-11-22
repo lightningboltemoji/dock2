@@ -561,7 +561,9 @@ into `open(_:withApplicationAt:)`.
 
 dock2's own (`AutoHide`, a pure reducer, run by `AutoHideDriver`), measured off the system Dock: the pointer
 touching the screen's bottom row anywhere along it reveals the dock 220 ms later; it stays while the pointer
-is below the platter's top at any x, and slides away 57 ms after it rises above; the slide is 240 ms on a
+is below the platter's top at any x, and slides away 57 ms after it rises above or leaves the screen. On another
+display the pointer is away, so one arranged below the dock's takes it past the edge rather than holding it
+there (`AutoHide.Zone`, the displays read at every move). The slide is 240 ms on a
 cubic Bézier (0.35, 0.15, 0.65, 0.85) over the platter's height plus its 5pt gap. Global and local mouse
 monitors (no permission) report the pointer; the delays (0.19 s and 0.045 s by default) allow for dock2's
 own latency, on dispatch timers of their own since `asyncAfter`'s leeway showed. A menu, a drag or engagement

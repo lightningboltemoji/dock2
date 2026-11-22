@@ -89,6 +89,11 @@ tart exec tahoe-base /bin/cat /tmp/d2/dock.png > dock.png              # a captu
 - To see where a click lands, put a plain window under it with a local monitor, and post the click from a small `CGEvent`
   tool, which needs no debugging dock2. If the window hears nothing and dock2 stays up, dock2 caught it. Try it with no dock2
   first. Driving dock2's own controls can't find this: a click on dock2 reaches dock2 either way.
+- A VM has one display. For a second, run a tool that makes a `CGVirtualDisplay` (CoreGraphics' private
+  `CGVirtualDisplayDescriptor`, `CGVirtualDisplaySettings` with one `CGVirtualDisplayMode`, then `apply`) and arranges
+  it with `CGConfigureDisplayOrigin`. The display lasts as long as the process does. Start it with stdin from `/dev/null`
+  or it holds `tart exec` open, and remove it by killing it. The VM moves its pointer to wherever a posted move says,
+  even off every display, where a real pointer is held at the edge.
 - `debug record` hangs in a VM: `screencapture -v` never returns, and it outlives the `tart exec` that started it. For a
   motion, run a small `SCStream` tool of your own in the guest: it holds 60 fps there. Keep frames in memory until the take
   ends, and have it run the commands itself, so they share its clock. Only frames that changed arrive, so the first after a
@@ -300,8 +305,9 @@ out round its corner, as the pane's does, cannot be traced: read one row of pixe
 
 ## When synthetic input is the only way
 
-- dock2's auto-hide zone is Cocoa y < 1: post the reveal at CG y equal to the screen's height (`debug move
-  edge` does). Glide there, a move every 8 ms, as well as jumping.
+- dock2's auto-hide zone is Cocoa y < 1 on no other display: post the reveal at CG y half a point above the
+  screen's height (`debug move edge` does). The height itself is the top row of a display arranged below.
+  Glide there, a move every 8 ms, as well as jumping.
 - `CGEvent.postToPid` reaches dock2 alone. Each key event needs its characters set
   (`keyboardSetUnicodeString`), Esc as `0x1b` and delete as `0x7f`; a bare virtual key code never reaches the
   field. A ⌃-chord posted this way, its control character set (`0x04` for ⌃D), reached neither a view nor the field.

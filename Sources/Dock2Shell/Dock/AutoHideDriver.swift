@@ -8,9 +8,9 @@ final class AutoHideDriver {
     private(set) var state: AutoHide
     /// The dock should slide in (true) or out.
     var onChange: ((_ shown: Bool) -> Void)?
-    /// The screen the dock is on, and the platter's top above its bottom edge, when shown.
-    var screen: NSScreen?
-    var bandTop: CGFloat = 0
+    /// The frame of the screen the dock is on, and the platter's top above its bottom edge, when shown (`place`).
+    private var screen: CGRect?
+    private var bandTop: CGFloat = 0
 
     private var timers: [AutoHide.Timer: DispatchSourceTimer] = [:]
 
@@ -38,11 +38,17 @@ final class AutoHideDriver {
         apply(state.pointer(zone(of: point)))
     }
 
+    /// The dock is on `screen`, its platter's top `bandTop` above the screen's bottom edge when shown.
+    func place(on screen: NSScreen, bandTop: CGFloat) {
+        self.screen = screen.frame
+        self.bandTop = bandTop
+    }
+
+    /// The displays are read at every call — a tenth of a microsecond — rather than kept from the last layout,
+    /// so the arrangement auto-hide goes by is never older than AppKit's.
     func zone(of point: CGPoint) -> AutoHide.Zone {
-        guard let screen, screen.frame.minX <= point.x, point.x < screen.frame.maxX else { return .away }
-        let height = point.y - screen.frame.minY
-        if height < 1 { return .edge }
-        return height <= bandTop ? .band : .away
+        guard let screen else { return .away }
+        return AutoHide.Zone(point, screen: screen, displays: NSScreen.screens.map(\.frame), bandTop: bandTop)
     }
 
     private func apply(_ effects: [AutoHide.Effect]) {

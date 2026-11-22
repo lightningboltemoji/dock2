@@ -1,3 +1,4 @@
+import CoreGraphics
 import Dock2Core
 import Testing
 
@@ -112,6 +113,27 @@ private let safari = app("com.apple.Safari"), mail = app("com.apple.mail"), zoom
         _ = hide.pointer(.band)
         #expect(hide.fired(.reveal) == [])
         #expect(!hide.isShown)
+    }
+
+    /// A display arranged below the dock's takes the pointer on past the bottom edge, which it then no longer
+    /// touches; where none is below, the pointer is held at the edge, or a posted move overshoots it. The
+    /// frames are a VM's, measured with a virtual display added below its own.
+    @Test func thePointerOnTheDisplayBelowIsAway() {
+        let screen = CGRect(x: 0, y: 0, width: 1760, height: 1074), below = CGRect(x: 160, y: -900, width: 1440, height: 900)
+        let zone = { (x: CGFloat, y: CGFloat) in AutoHide.Zone(CGPoint(x: x, y: y), screen: screen, displays: [screen, below], bandTop: 71) }
+        #expect(zone(880, 0.5) == .edge)
+        #expect(zone(880, 60) == .band)
+        #expect(zone(880, 200) == .away)
+        // The display below's top row, and further down it.
+        #expect(zone(880, 0) == .away)
+        #expect(zone(880, -426) == .away)
+        // No display under this end of the edge.
+        #expect(zone(100, 0) == .edge)
+        #expect(zone(100, -50) == .edge)
+        #expect(zone(1800, 0.5) == .away)
+        let alone = { (y: CGFloat) in AutoHide.Zone(CGPoint(x: 880, y: y), screen: screen, displays: [screen], bandTop: 71) }
+        #expect(alone(0) == .edge)
+        #expect(alone(-50) == .edge)
     }
 
     @Test func withoutAutoHideTheDockStays() {

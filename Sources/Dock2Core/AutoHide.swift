@@ -10,6 +10,25 @@ public struct AutoHide: Equatable, Sendable {
         /// Below the platter's top, anywhere across the screen.
         case band
         case away
+
+        /// Where `point`, in AppKit's screen coordinates, is for a dock on `screen` whose platter's top is `bandTop`
+        /// above its bottom edge. On another of the `displays` it is away, even under the edge: a display below
+        /// takes the pointer past it. On none, a move has overshot the edge, which holds a real pointer.
+        public init(_ point: CGPoint, screen: CGRect, displays: [CGRect], bandTop: CGFloat) {
+            guard screen.minX <= point.x, point.x < screen.maxX,
+                  Self.isOn(screen, point) || !displays.contains(where: { Self.isOn($0, point) }) else {
+                self = .away
+                return
+            }
+            let height = point.y - screen.minY
+            self = height < 1 ? .edge : height <= bandTop ? .band : .away
+        }
+
+        /// Whether `point` is on the display at `frame`. AppKit's y is the window server's flipped, whose rows
+        /// count down from a display's top, so a display has its top edge and the one below has its bottom.
+        private static func isOn(_ frame: CGRect, _ point: CGPoint) -> Bool {
+            frame.minX <= point.x && point.x < frame.maxX && frame.minY < point.y && point.y <= frame.maxY
+        }
     }
 
     /// What keeps the dock up whatever the pointer does.

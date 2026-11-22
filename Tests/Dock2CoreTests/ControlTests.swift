@@ -56,7 +56,7 @@ import Testing
         #expect(try PointerTarget("tile:1").point(in: state)! == (1050, 1350))
         #expect(try PointerTarget("row:1").point(in: state)! == (1280, 1148))
         #expect(try PointerTarget("field").point(in: state)! == (1280, 1212.5))
-        #expect(try PointerTarget("edge").point(in: state)! == (1280, 1440))
+        #expect(try PointerTarget("edge").point(in: state)! == (1280, 1439.5))
         #expect(try PointerTarget("12,34").point(in: state)! == (12, 34))
     }
 

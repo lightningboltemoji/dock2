@@ -207,8 +207,7 @@ final class DockController: DockDragHandler {
         if let requested, motion == nil { view.crossfade(over: requested) }
         view.show(row + puck, layout: layout, scale: stage.scale, motion: motion)
         stage.setGlass(glassShapes(layout, shown: shownPlatter), motion: motion)
-        autoHide.screen = stage.screen
-        autoHide.bandTop = layout.platter.maxY
+        autoHide.place(on: stage.screen, bandTop: layout.platter.maxY)
         for app in launching { view.setBouncing(true, .app(app), height: hopHeight(of: .app(app))) }
         if let ring, !tileKinds.contains(ring) { self.ring = nil }
         view.setRing(ring)

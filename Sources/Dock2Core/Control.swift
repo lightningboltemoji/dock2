@@ -173,9 +173,10 @@ public enum PointerTarget: Sendable, Equatable {
         case .field: return state.panel.field.map(centre)
         case .platter: return state.dock.shown ? state.dock.platter.map(centre) : nil
         case .edge:
-            // The last row of points: auto-hide's edge is the screen's bottom pixel.
+            // Auto-hide's edge is the screen's bottom row of pixels, and half a point up is inside it at 1× and 2×.
+            // The edge itself would be the top row of a display arranged below.
             let x = state.dock.platter.map { $0.x + $0.width / 2 } ?? state.display.x + state.display.width / 2
-            return (x, state.display.y + state.display.height)
+            return (x, state.display.y + state.display.height - 0.5)
         case .away: return (state.display.x + state.display.width / 2, state.display.y + state.display.height * 0.3)
         case .point(let x, let y): return (x, y)
         }
