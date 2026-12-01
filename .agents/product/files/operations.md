@@ -22,7 +22,7 @@ What Files does to files, and how it keeps out of the way while it does it.
 | move | ⌘C then ⌘⇧V; a drag, with ⌘ across volumes | on one volume, a rename and instant; across volumes, a copy, the original removed once the copy is whole |
 | duplicate | ⌘D | named as Finder names a copy |
 | new folder | ⇧⌘N | made where ⌘V pastes, with its name ready to type |
-| rename | ⌘K or a right-click → Rename; a click on a selected name | |
+| rename | ⌘K or a right-click → Rename; a slow click on a name selected in the column with the keys | |
 | move to Trash | ⌘⌫ | the system's Trash. **Open:** whether Finder's Put Back works for what dock2 trashes |
 | delete at once | ⌥⌘⌫ | after a confirmation |
 | eject | ⌘E; ⏏ on its row or its place | a disk, the whole device; a share, alone; a server, every share mounted from it. Files in the volume leave for its server, or Home |

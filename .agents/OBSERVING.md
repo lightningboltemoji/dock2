@@ -328,6 +328,10 @@ out round its corner, as the pane's does, cannot be traced: read one row of pixe
   `CGEvent(scrollWheelEvent2Source: nil, units: .line, …)` to `.cghidEventTap` in a small `swiftc` tool: wheel events go
   to the window under the pointer. A long list rests in Files' last slot only with nothing selected in it, since a
   selection there opens another column and shifts the strip, so ↓ never reaches that case.
+- Sideways is `wheel2`, positive bringing in what is to the left. A trackpad's gesture AppKit took, Finder's and dock2's
+  alike: `.pixel` units, `scrollWheelEventIsContinuous` 1, `scrollWheelEventScrollPhase` 128 (may begin), then 1 with the
+  first delta, 2 for each after, 4 at the end with none, and the point and fixed-point deltas set to match. Phases from a
+  delta-less 1, without those fields, moved nothing, Finder included; which of the differences mattered is untested.
 - The system Dock does not reveal for synthetic moves on macOS 27. Measure it through Accessibility
   (`AXDockItem` frames) and screenshots instead. To photograph it under the user's auto-hide, export
   `com.apple.dock` first, turn auto-hide off for the measurement and back on (the Dock restarts each time),

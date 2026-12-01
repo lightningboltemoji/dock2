@@ -39,8 +39,8 @@ enum ColumnKey {
 }
 
 /// Files' columns ([files](product/files/README.md#layout)), Finder's column view on the pane's grid: rows on a
-/// 28pt pitch, an 18pt icon on the margin, 13pt names past it; then the preview. They scroll by whole columns
-/// to keep the current one in view, with no scroller: columns out of sight fade at the left edge.
+/// 28pt pitch, an 18pt icon on the margin, 13pt names past it; then the preview. They scroll to keep the current one
+/// in view and by a wheel or a swipe, with no scroller: columns out of sight fade at the edge they are past.
 @MainActor
 final class ColumnsView: NSView {
     static let columnWidth = FilesLayout.columnWidth
@@ -75,7 +75,6 @@ final class ColumnsView: NSView {
         scroll.drawsBackground = false
         scroll.hasHorizontalScroller = false
         scroll.hasVerticalScroller = false
-        scroll.horizontalScrollElasticity = .none
         scroll.documentView = strip
         scroll.contentView.drawsBackground = false
         scroll.contentView.postsBoundsChangedNotifications = true
@@ -129,10 +128,16 @@ final class ColumnsView: NSView {
             columns.append(column)
         }
         while columns.count > listings.count { columns.removeLast().removeFromSuperview() }
-        for (column, listing) in zip(columns, listings) { column.show(listing) }
+        for (index, (column, listing)) in zip(columns, listings).enumerated() {
+            column.show(listing)
+            column.table.hasKeys = index == focus
+        }
         preview.show(item)
-        layoutStrip()
-        reveal(focus)
+        layoutStrip(scrolledTo: scroll.contentView.bounds.minX)
+        follow(Place(folders: listings.map(\.folder), focus: focus,
+                     selection: listings.indices.contains(focus) ? listings[focus].selection : [],
+                     preview: preview.hasItem, width: bounds.width))
+        scrolled()
         // One column more is a folder opened beside the last; a tab or a path arrives whole.
         if arriving > 0, columns.count == arriving + 1 { columns.last?.arrive() }
     }
@@ -145,34 +150,59 @@ final class ColumnsView: NSView {
             preview.isHidden = !preview.hasItem
             preview.frame = CGRect(x: bounds.width - Self.previewWidth, y: 0, width: Self.previewWidth, height: bounds.height)
         } else {
-            layoutStrip()
+            layoutStrip(scrolledTo: scroll.contentView.bounds.minX)
+            if var place = revealed {
+                place.width = bounds.width
+                follow(place)
+            }
         }
         scrolled()
     }
 
-    /// Over the first column's left edge, as far as its icons: a column scrolled out of sight is there.
+    /// Over the strip's edges, as far as the icons, where a column scrolled out of sight is past them.
     private let edge: CAGradientLayer = {
         let layer = CAGradientLayer()
         layer.startPoint = CGPoint(x: 0, y: 0.5)
         layer.endPoint = CGPoint(x: 1, y: 0.5)
-        layer.colors = [CGColor(gray: 0, alpha: 0), CGColor.black, CGColor.black]
         return layer
     }()
 
     @objc private func scrolled() {
-        let hiding = !isSearching && scroll.contentView.bounds.minX > 0.5
+        let shown = scroll.contentView.bounds
+        let before = !isSearching && shown.minX > 0.5
+        let after = !isSearching && shown.maxX < contentWidth - 0.5
+        let inset = Double(FilesLayout.contentInset / max(bounds.width, 1))
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         edge.frame = bounds
-        edge.locations = [0, NSNumber(value: Double(FilesLayout.contentInset / max(bounds.width, 1))), 1]
-        layer?.mask = hiding ? edge : nil
+        edge.colors = [before ? CGColor.clear : CGColor.black, CGColor.black, CGColor.black, after ? CGColor.clear : CGColor.black]
+        edge.locations = [0, inset, 1 - inset, 1].map { NSNumber(value: $0) }
+        layer?.mask = before || after ? edge : nil
         CATransaction.commit()
     }
 
-    private func layoutStrip() {
+    /// Where the keys are and what they hold, at the width the strip last scrolled to show them. Shown again unchanged,
+    /// as a folder's refresh shows it, it leaves the strip where the person scrolled it.
+    private struct Place: Equatable {
+        var folders: [URL]
+        var focus: Int
+        var selection: [URL]
+        var preview: Bool
+        var width: CGFloat
+    }
+
+    private var revealed: Place?
+
+    /// The columns and the preview, without the room kept past them.
+    private var contentWidth: CGFloat {
+        CGFloat(columns.count) * Self.columnWidth + (preview.hasItem ? Self.previewWidth : 0)
+    }
+
+    /// As wide as the strip is scrolled to, so columns closing leave room on the right rather than slide.
+    private func layoutStrip(scrolledTo x: CGFloat) {
         let height = bounds.height
         let end = CGFloat(columns.count) * Self.columnWidth
-        let width = max(bounds.width, end + (preview.hasItem ? Self.previewWidth : 0))
+        let width = max(bounds.width, contentWidth, x + bounds.width)
         for (index, column) in columns.enumerated() {
             column.frame = CGRect(x: CGFloat(index) * Self.columnWidth, y: 0, width: Self.columnWidth, height: height)
             column.hasDivider = column.frame.maxX < width
@@ -182,11 +212,32 @@ final class ColumnsView: NSView {
         strip.frame = CGRect(x: 0, y: 0, width: width, height: height)
     }
 
-    /// Scrolls to the far end by whole columns, but never past the column with the keys.
-    private func reveal(_ focus: Int) {
-        let overflow = max(0, strip.frame.width - bounds.width)
-        let x = min(CGFloat(focus) * Self.columnWidth, (overflow / Self.columnWidth).rounded(.up) * Self.columnWidth)
-        scroll.contentView.scroll(to: CGPoint(x: x, y: 0))
+    /// What a click in the columns left on screen stays put until the strip has to move.
+    private var holding = false
+
+    /// Scrolls to the keys when where they are, what they hold or the room for them changed since it last did. A new
+    /// place or width, the first column on screen no longer the same folder, lets go of a hold.
+    private func follow(_ place: Place) {
+        guard place != revealed else { return }
+        let first = Int((scroll.contentView.bounds.minX / Self.columnWidth).rounded(.down)) + 1
+        let same = revealed.map { $0.width == place.width && place.folders.count >= first
+            && $0.folders.prefix(first) == place.folders.prefix(first) } ?? false
+        holding = same && holding
+        revealed = place
+        reveal(place.focus, clicked: same && columns.contains { $0.table.isClicking })
+    }
+
+    /// To the far end by whole columns, never past the column with the keys. A click moves the strip the least that
+    /// shows them both and holds it there; held, it stays while it still shows them.
+    private func reveal(_ focus: Int, clicked: Bool = false) {
+        let x = scroll.contentView.bounds.minX
+        let keys = CGFloat(focus) * Self.columnWidth
+        let farEnd = (max(0, contentWidth - bounds.width) / Self.columnWidth).rounded(.up) * Self.columnWidth
+        let nearest = min(keys, max(farEnd, x))
+        let target = clicked || (holding && nearest == x) ? nearest : min(keys, farEnd)
+        holding = clicked || (holding && target == x)
+        layoutStrip(scrolledTo: target)
+        scroll.contentView.scroll(to: CGPoint(x: target, y: 0))
         scroll.reflectScrolledClipView(scroll.contentView)
     }
 
@@ -231,7 +282,7 @@ final class ColumnView: NSView, NSTableViewDataSource, NSTableViewDelegate {
     }
 
     let table = ColumnTable()
-    private let scroll = OverlayScrollView()
+    private let scroll = ColumnScrollView()
     private let separator = CALayer()
     /// Rows scrolled towards the pane's top and foot fade on the inset that keeps them clear of its corners.
     private let scrollEdges: CAGradientLayer = {
@@ -543,6 +594,25 @@ final class ColumnView: NSView, NSTableViewDataSource, NSTableViewDelegate {
     }
 }
 
+/// A column's scroll view: up and down are its own, and a gesture that sets off sideways goes on whole to the strip.
+/// Seeing every event costs AppKit's responsive scrolling, which would track a gesture's later events past this.
+@MainActor
+private final class ColumnScrollView: OverlayScrollView {
+    /// Which way the gesture under way set off; nil until it moves.
+    private var sideways: Bool?
+
+    override func scrollWheel(with event: NSEvent) {
+        // A gesture decides once, a wheel's click (no phase of either kind) each time.
+        if event.phase == .mayBegin || event.phase == .began || (event.phase.isEmpty && event.momentumPhase.isEmpty) {
+            sideways = nil
+        }
+        if sideways == nil, event.scrollingDeltaX != 0 || event.scrollingDeltaY != 0 {
+            sideways = abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY)
+        }
+        if sideways == true { nextResponder?.scrollWheel(with: event) } else { super.scrollWheel(with: event) }
+    }
+}
+
 /// The table in a column: the keys Finder gives meaning to go to Files; ↑ ↓ and type-select stay its own.
 @MainActor
 final class ColumnTable: NSTableView {
@@ -552,12 +622,17 @@ final class ColumnTable: NSTableView {
     /// A click on what is already selected, which leaves the selection as it was: Finder still takes it as a
     /// selection, closing the columns past it.
     var onReselect: (() -> Void)?
-    /// A click on the name of the item already selected, not followed by another: Finder's rename.
+    /// A click on the name of the item already selected in the column with the keys, not followed by another: a rename.
     var onSlowClick: ((Int) -> Void)?
     /// A right-click's menu, for the row under it, or -1 between rows.
     var onMenu: ((Int) -> NSMenu?)?
     /// The row a menu is open for, when the menu is for it alone: a selected row's band says so already.
     private(set) var outlinedRow = -1
+    /// Whether Files gave this column the keys before the click now landing: the window hands a clicked table the
+    /// keys before its `mouseDown`, so the first responder can't say.
+    var hasKeys = false
+    /// While a click on the table is being acted on: what it changes keeps the columns under the pointer still.
+    private(set) var isClicking = false
     private var pendingRename: DispatchWorkItem?
 
     override func menu(for event: NSEvent) -> NSMenu? {
@@ -584,12 +659,14 @@ final class ColumnTable: NSTableView {
     }
 
     override func mouseDown(with event: NSEvent) {
+        isClicking = true
+        defer { isClicking = false }
         pendingRename?.cancel()
         let point = convert(event.locationInWindow, from: nil)
         let row = self.row(at: point)
         let before = selectedRowIndexes
         // Read before the click is acted on: a reselect can scroll the columns from under the pointer.
-        let onSelectedName = row >= 0 && before == [row] && window?.firstResponder === self
+        let onSelectedName = row >= 0 && before == [row] && hasKeys
             && (view(atColumn: 0, row: row, makeIfNecessary: false) as? FileCell).map { $0.isOnName($0.convert(event.locationInWindow, from: nil)) } == true
         // The table's own loop runs until the button comes up: selecting, dragging, double-clicking.
         super.mouseDown(with: event)

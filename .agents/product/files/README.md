@@ -38,13 +38,15 @@ Everything but the path bar sits on the [pane](../visual.md#glass-on-solid), as 
 its window, and all of it rides the glass in as it grows ([panel](../panel.md#motion)).
 
 - **Columns**, as in Finder's column view: each folder's contents in a column, the selected folder opening
-  in the next, the columns scrolling sideways to keep the current one in view. Names in Finder's order —
+  in the next, the columns scrolling sideways to keep the current one in view. A sideways swipe or wheel scrolls them
+  too, freely, as in Finder, and they stay where they are put until the selection moves. Names in Finder's order —
   numbers by value, case ignored — folders among the files, unless Settings puts them first, as Finder's "Keep folders
   on top" does. No scroller sits over the rows: a column
-  scrolled out of sight shows as a fade at the left edge, and the path says where you are. Rows scrolled up or down
+  scrolled out of sight shows as a fade at the edge it is past, and the path says where you are. Rows scrolled up or down
   fade before they reach the pane's corners ([layout](../visual.md#layout)), and a folder's column slides out from
   the one that opened it. A click on a folder already selected closes what was open inside it, the keys coming back to
-  it, as in Finder. Nothing waits on a folder: Files opens at once, a large folder fills its column once it is read, saying
+  it, as in Finder; what the click leaves on screen stays where it is, room left where the columns closed, until the keys
+  or the far end would go out of sight. That click only goes back: unlike Finder's, it renames nothing. Nothing waits on a folder: Files opens at once, a large folder fills its column once it is read, saying
   Loading… if that takes a moment, and one that changes keeps showing what it held, selection and all, until the new list is in.
 - **The preview column**, for a selected file: its Quick Look preview, a page lying on the pane, its name, kind and
   size, then its dates beneath a rule, as Finder's preview lays them out; for a folder, how many items it holds. Space

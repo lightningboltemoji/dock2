@@ -1052,8 +1052,14 @@ stands down the content's side whether anything scrolls or not. A
 folder opened beside the last column slides out from it on a spring as it fades up (`ColumnView.arrive`), and only fades
 under Reduce Motion; a tab or a path arrives whole.
 Each is an `NSTableView` for its keys, type-select, drags and accessibility; the strip scrolls sideways by
-whole columns, never past the one with the keys, with no scroller — an overlay one sat over the rows —
-and, scrolled, a fade at its left edge as far as the icons (a gradient mask on `ColumnsView`). The preview takes the
+whole columns to the far end, never past the one with the keys, when where the keys are or what they hold changes (`Place`,
+and the width it was shown at), so a folder's refresh leaves it where it was. A change made by a click in the columns
+(`ColumnTable.isClicking`) moves it instead the least that shows the keys and the far end, and holds it there through
+later changes until it no longer shows them (`holding`): the strip is kept as wide as it is scrolled to, so columns
+closing leave empty slots on the right rather than slide what was clicked from under the pointer. It also scrolls freely
+by a wheel or a swipe, which a column's scroll view (`ColumnScrollView`) hands on whole once the gesture's first movement
+says it is sideways, giving up responsive scrolling to see every event. It has no scroller — an overlay one sat over the rows — and a fade as far as the icons at each edge a
+column is out of sight past (a gradient mask on `ColumnsView`). The preview takes the
 last 237 pt: a Quick Look thumbnail, name, kind and size, then its dates beneath a rule across its width as label and value,
 or a folder's count, in the panel's type sizes. A thumbnail fits a frame of its own, for corners and a shadow that make it
 a page lying on the pane, and fades in over the icon; a date this year is given to the minute, an older one to the day. Space lays a `QuickLookCard` over the columns, as search's ⌘Y does: a `QLPreviewView` `cornerInset`
@@ -1190,9 +1196,9 @@ never asks `NSSpringLoadingDestination`; held over the Files tile it opens Files
 selected name renames it in place, as ⇧⌘N's new folder does; a listing that adds or removes items waits
 for the rename to end. A plain click on what is already selected changes nothing the table reports, so `ColumnTable`
 reports it itself (`onReselect`), and Files selects it again: the keys come back to that column and what was open
-past it closes, as Finder's do. The window gives a clicked table the keys before its `mouseDown`, so such a click on
-a selected name in any column renames it, as Finder's does; whether it was on the name is read before the
-reselect, which can scroll the columns from under the pointer.
+past it closes, as Finder's do. Only a selected name in the column with the keys renames, which Finder's does in any
+column. The window gives a clicked table the keys before its `mouseDown`, so whether it had them is Files' `focus` as last
+shown (`ColumnTable.hasKeys`), not the first responder; whether it was on the name is read before the click is acted on.
 
 **Access**: without Full Disk Access (`~/Library/Safari` readable, which fails silently otherwise), the
 three folders — unless the user chose them — and other apps' containers show locked rather than raise a
