@@ -66,8 +66,10 @@ tart exec tahoe-base /bin/cat /tmp/d2/dock.png > dock.png              # a captu
 - `tart exec` needs no password and runs as `admin` in the logged-in session, so windows, `screencapture` and the control
   socket all work. The image has SIP off, `sudo` without a password, and TCC rows for the guest agent, `osascript` and
   `sshd-keygen-wrapper`: nothing a person would click needs one. Grant anything else through the TCC database.
-- A dock2 in the foreground holds `tart exec` open: `nohup … > /tmp/d2/log 2>&1 &` from a script pushed to the VM, and
-  poll `status`. Give it a config with `onboarded = true` under `[general]`, or none at all to see onboarding.
+- dock2 holds `tart exec` open however it is started, `nohup … &` from a pushed script and a double fork alike, where a
+  `sleep` started so lets go at once; the exec ending, by `timeout` too, takes dock2 with it and the guard gives the Dock
+  back. Run that exec in the background on the host for as long as dock2 should run, and poll `status`. Give it a config
+  with `onboarded = true` under `[general]`, or none at all to see onboarding.
 - The first capture raises a reminder that the guest agent may record the screen. Captures work behind it, and it
   appears in them, so push its date out once per VM, and it never comes up:
 
@@ -379,6 +381,10 @@ out round its corner, as the pane's does, cannot be traced: read one row of pixe
   motion. A frozen app (`kill -STOP`) still has its window restored by a press, item and all.
 - `lsappinfo -all list` shows a badge as the app's `"StatusLabel"={ "label"="5" }`; `lsappinfo listen +all
   wait` hears launches and activations but nothing when a badge changes.
+- Whether a window `AppWindows` holds still exists: the app's `kAXWindows` lists this Space's alone, so ask the window
+  server too. `CGSCopyWindowProperty(…, "kCGSWindowTitle")` gives a Finder window's title, which a Quick Look panel's
+  lacks, and `CGSCopySpacesForWindows` gives a closed but living window no Space. A tile's menu says what dock2 holds.
+  A closed window's old element answers `kAXErrorInvalidUIElement` (−25202), whether or not its destruction was heard.
 
 ## Permissions
 

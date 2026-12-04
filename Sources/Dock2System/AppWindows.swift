@@ -112,13 +112,19 @@ public final class AppWindows: @unchecked Sendable {
         list(app)
     }
 
-    /// Reads the app's list of its windows again, taking on any not yet known. A minimised window keeps the
-    /// place it had: read while a group of tabs is minimising, the list has every tab.
+    /// Reads the app's list of its windows again, taking on any not yet known and letting go of any gone unheard.
+    /// A minimised window keeps the place it had: read while a group of tabs is minimising, the list has every tab.
     private func list(_ app: App) {
-        let listed = Self.value(of: app.element, kAXWindowsAttribute) as? [AXUIElement] ?? []
+        var value: CFTypeRef?
+        // An app that does not answer says nothing of its windows, so none is taken for gone.
+        guard AXUIElementCopyAttributeValue(app.element, kAXWindowsAttribute as CFString, &value) != .cannotComplete else { return }
+        let listed = value as? [AXUIElement] ?? []
         app.onShow = listed.filter { window in
             app.onShow.contains { $0 == window } || Self.value(of: window, kAXMinimizedAttribute) as? Bool != true
         }
+        // The list has this Space's windows alone, and a group's tab on show: one it leaves out is gone only if
+        // its element no longer answers.
+        app.windows.removeAll { known in !listed.contains { $0 == known.element } && Self.isGone(known.element) }
         for window in listed { add(window, to: app) }
     }
 
@@ -137,7 +143,9 @@ public final class AppWindows: @unchecked Sendable {
         var window = Window(id: lastID, pid: app.pid, number: WindowCapture.number(of: element), title: "", size: .zero, isMinimised: false,
                             isMain: false, minimisedOrder: 0, minimisedAt: .distantPast, isHiddenTab: false)
         guard Self.value(of: element, kAXRoleAttribute) as? String == kAXWindowRole, read(element, into: &window) || window.isMinimised else { return }
-        AXObserverAddNotification(app.observer, element, kAXUIElementDestroyedNotification as CFString, refcon)
+        // Its closing would go unheard: gone already, or the app not answering. A later reading takes it on.
+        let watched = AXObserverAddNotification(app.observer, element, kAXUIElementDestroyedNotification as CFString, refcon)
+        guard watched != .invalidUIElement, watched != .cannotComplete else { return }
         AXObserverAddNotification(app.observer, element, kAXTitleChangedNotification as CFString, refcon)
         app.windows.append((element, window))
     }
@@ -221,6 +229,12 @@ public final class AppWindows: @unchecked Sendable {
                 onChange?()
             }
         }
+    }
+
+    /// Whether the element's window has been destroyed: one that does not answer is not taken for gone.
+    private static func isGone(_ element: AXUIElement) -> Bool {
+        var role: CFTypeRef?
+        return AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &role) == .invalidUIElement
     }
 
     private static func value(of element: AXUIElement, _ attribute: String) -> CFTypeRef? {

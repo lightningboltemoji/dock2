@@ -519,6 +519,13 @@ give), a window is restored, or the Space changes — and a window minimised tha
 tab, which the match never takes. The list is read while a group is minimising when the group was the main
 window, and then has every tab, so a minimised window keeps the place the last reading gave it.
 
+A window leaves when the app says it was destroyed, or at a reading that leaves it out once its element answers
+`kAXErrorInvalidUIElement`: the list has this Space's windows alone and a group's tab on show, so a window it
+omits is not gone until the element says so. A destruction never heard would otherwise hold a window for as
+long as dock2 runs, and Finder, which counts as running by its windows, with it. A window whose destruction
+can't be listened for, gone already or its app not answering, is not taken on until a later reading, and a
+reading the app does not answer changes nothing.
+
 The app says a window is minimised only as the genie ends, so an item is not shown until it is matched — the
 tile arrives in its window's shape — or until it has waited `MinimisedWindowMatch.patience`, two seconds, for a
 window that is not coming. An item whose window the app says is restored leaves at once, before the Dock lets
