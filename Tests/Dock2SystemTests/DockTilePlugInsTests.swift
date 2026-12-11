@@ -11,9 +11,12 @@ import Testing
     private let app = AppRef(bundleIdentifier: "test.tile", path: "")
     private let plugIn = built.appendingPathComponent("fixtures/Tile.app/Contents/PlugIns/Tile.docktileplugin")
 
-    private func wait(until done: () -> Bool) async throws {
+    /// For what stays so once it is. The fixture's picture does not: it is up for half a second, less than a busy
+    /// main actor may take between two looks, so a test hears of it by `onChange`.
+    private func wait(at location: SourceLocation = #_sourceLocation, until done: () -> Bool) async throws {
         let deadline = Date() + 10
         while !done(), Date() < deadline { try await Task.sleep(for: .milliseconds(20)) }
+        try #require(done(), "not so after 10 s", sourceLocation: location)
     }
 
     @Test func anAppDrawsItsTileAndTakesItBack() async throws {
@@ -39,19 +42,25 @@ import Testing
 
     @Test func theLastPictureOutlivesTheTile() async throws {
         let plugIns = DockTilePlugIns(helpers: Self.built.appendingPathComponent("helpers"))
+        var changes = 0
+        plugIns.onChange = { [unowned plugIns] _ in
+            changes += 1
+            plugIns.run(for: [])
+        }
         plugIns.run(for: [(app, plugIn, "1")])
-        try await wait { plugIns.picture(of: app) != nil }
-        plugIns.run(for: [])
+        try await wait { changes > 0 }
         try await Task.sleep(for: .seconds(1))
-        #expect(plugIns.picture(of: app) != nil)
+        #expect(changes == 1 && plugIns.picture(of: app) != nil)
     }
 
     @Test func aHelperGrownTooLargeIsSaidOnceAnHour() async throws {
         let plugIns = DockTilePlugIns(helpers: Self.built.appendingPathComponent("helpers"))
         var said: [Int] = []
         plugIns.onHeavy = { said.append($1) }
+        var drew = false
+        plugIns.onChange = { _ in drew = true }
         plugIns.run(for: [(app, plugIn, "1")])
-        try await wait { plugIns.picture(of: app) != nil }
+        try await wait { drew }
         let now = Date()
         plugIns.checkMemory(now: now)
         #expect(said.isEmpty)

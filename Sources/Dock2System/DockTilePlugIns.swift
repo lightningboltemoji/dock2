@@ -163,7 +163,8 @@ private final class DockTileHost {
 
     private func receive(_ data: Data) {
         pending.append(data)
-        while pending.count >= 4 {
+        // A picture may have it stopped, with more already read.
+        while pid != nil, pending.count >= 4 {
             let length = pending.prefix(4).reduce(0) { $0 << 8 | Int($1) }
             guard length <= Self.mostBytes else { return stop() }
             guard pending.count >= 4 + length else { return }
