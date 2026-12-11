@@ -82,13 +82,13 @@ public enum DockModel {
     }
 
     /// `pinned` with `new` placed at a drag's `gap` — before the gap-th app on show other than `new`, or at
-    /// the end when nil or past them all — an app already pinned moving there.
+    /// the end when nil or past them all — an app already pinned moving there, still by its link if it was.
     public static func pinning(_ new: [AppRef], atGap gap: Int?, in pinned: [AppRef], drawable: (AppRef) -> Bool) -> [AppRef] {
         let moving = Set(new)
         let others = shown(pinned, drawable: drawable).filter { !moving.contains($0) }
         var result = pinned.filter { !moving.contains($0) }
         let index = gap.flatMap { others.indices.contains($0) ? result.firstIndex(of: others[$0]) : nil } ?? result.count
-        result.insert(contentsOf: new, at: index)
+        result.insert(contentsOf: new.map { app in app.isByPath ? app : pinned.first { $0 == app && $0.isByPath } ?? app }, at: index)
         return result
     }
 

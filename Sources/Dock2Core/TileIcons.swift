@@ -20,7 +20,7 @@ public enum TileIconKey: Hashable, Sendable {
     public var key: String {
         switch self {
         case .files: "files"
-        case .app(let app): app.written
+        case .app(let app): app.key
         }
     }
 }

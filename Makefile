@@ -34,7 +34,7 @@ build: engine calc plugins helpers plates
 release: engine calc plugins helpers plates
 	swift build -c release $(QUIET)
 
-test: engine calc plugins fixtures
+test: engine calc plugins helpers fixtures
 	swift test $(TEST_FLAGS) $(QUIET)
 
 # `config.example.toml` is generated from the settings' schema and pinned by a test; this rewrites it, and
@@ -44,11 +44,17 @@ example:
 	@git --no-pager diff --stat -- config.example.toml
 
 # --- Helpers -----------------------------------------------------------------------------------
-# Now Playing's reader, a library /usr/bin/perl loads (Helpers/now-playing): beside the executable
-# in .build, in Resources/Helpers in the bundle.
+# Now Playing's reader, a library /usr/bin/perl loads (Helpers/now-playing), and the program that hosts an
+# app's Dock tile plug-in (Helpers/dock-tile): beside the executable in .build, in Resources/Helpers in the
+# bundle.
 HELPERS_OUT := .build/helpers
 
-helpers: $(HELPERS_OUT)/libdock2nowplaying.dylib $(HELPERS_OUT)/nowplaying.pl
+helpers: $(HELPERS_OUT)/libdock2nowplaying.dylib $(HELPERS_OUT)/nowplaying.pl $(HELPERS_OUT)/dock2-tile
+
+$(HELPERS_OUT)/dock2-tile: Helpers/dock-tile/docktile.m
+	@mkdir -p $(HELPERS_OUT)
+	xcrun clang -fobjc-arc -framework AppKit -o $@ $<
+	codesign --force --sign - $@
 
 $(HELPERS_OUT)/libdock2nowplaying.dylib: Helpers/now-playing/nowplaying.m
 	@mkdir -p $(HELPERS_OUT)
@@ -78,12 +84,24 @@ plates-source:
 # --- The icon tests' catalogs ------------------------------------------------------------------
 # What `IconCatalog`'s tests read, compiled by actool (Xcode) from the sources beside them, into
 # .build/fixtures: a pack of two Icon Composer icons, and a flat icon as apps made before Liquid Glass
-# ship. Built rather than committed: the pack's flat fallbacks make it 3 MB.
+# ship. An app for `DockTilePlugIns`' too. Built rather than committed: the pack's flat fallbacks make it 3 MB.
 FIXTURES_IN  := $(CURDIR)/Tests/Dock2SystemTests/Fixtures
 FIXTURES_OUT := $(CURDIR)/.build/fixtures
 COMPILE_ICONS = xcrun actool --platform macosx --minimum-deployment-target 26.0 --output-format human-readable-text
 
-fixtures: $(FIXTURES_OUT)/pack.car $(FIXTURES_OUT)/flat.car
+fixtures: $(FIXTURES_OUT)/pack.car $(FIXTURES_OUT)/flat.car $(FIXTURES_OUT)/Tile.app
+
+# An app whose Dock tile plug-in draws red, then goes back to its bundle's icon.
+$(FIXTURES_OUT)/Tile.app: $(FIXTURES_IN)/tile.m
+	@rm -rf $@ && mkdir -p $@/Contents/PlugIns/Tile.docktileplugin/Contents/MacOS
+	plutil -create xml1 $@/Contents/Info.plist
+	plutil -insert CFBundleIdentifier -string test.tile $@/Contents/Info.plist
+	plutil -insert NSDockTilePlugIn -string Tile.docktileplugin $@/Contents/Info.plist
+	plutil -create xml1 $@/Contents/PlugIns/Tile.docktileplugin/Contents/Info.plist
+	plutil -insert CFBundleExecutable -string Tile $@/Contents/PlugIns/Tile.docktileplugin/Contents/Info.plist
+	plutil -insert NSPrincipalClass -string TilePlugIn $@/Contents/PlugIns/Tile.docktileplugin/Contents/Info.plist
+	xcrun clang -fobjc-arc -bundle -framework AppKit -o $@/Contents/PlugIns/Tile.docktileplugin/Contents/MacOS/Tile $<
+	codesign --force --sign - $@/Contents/PlugIns/Tile.docktileplugin
 
 $(FIXTURES_OUT)/pack.car: $(wildcard $(FIXTURES_IN)/*.icon/*)
 	@rm -rf $(FIXTURES_OUT)/pack && mkdir -p $(FIXTURES_OUT)/pack
@@ -255,9 +273,11 @@ app: release
 	mkdir -p $(CONTENTS)/Resources/Plugins $(CONTENTS)/Resources/Helpers $(CONTENTS)/Resources/Plates
 	cp -R $(PLUGINS_OUT)/. $(CONTENTS)/Resources/Plugins/
 	cp $(PLATES_OUT)/*.png $(CONTENTS)/Resources/Plates/
-	cp $(HELPERS_OUT)/libdock2nowplaying.dylib $(HELPERS_OUT)/nowplaying.pl $(CONTENTS)/Resources/Helpers/
-	# Inside out: notarization wants every Mach-O signed, the helper perl loads among them.
+	cp $(HELPERS_OUT)/libdock2nowplaying.dylib $(HELPERS_OUT)/nowplaying.pl $(HELPERS_OUT)/dock2-tile $(CONTENTS)/Resources/Helpers/
+	# Inside out: notarization wants every Mach-O signed, the helper perl loads among them. dock2-tile alone may
+	# load code signed by others: the plug-ins of the apps on the dock.
 	codesign --force --sign "$(CODESIGN_IDENTITY)" $(SIGN_FLAGS) $(CONTENTS)/Resources/Helpers/libdock2nowplaying.dylib
+	codesign --force --sign "$(CODESIGN_IDENTITY)" $(SIGN_FLAGS) --entitlements Helpers/dock-tile/dock2-tile.entitlements $(CONTENTS)/Resources/Helpers/dock2-tile
 	codesign --force --sign "$(CODESIGN_IDENTITY)" $(SIGN_FLAGS) --entitlements $(ENTITLEMENTS) $(BUNDLE)
 	@echo "built $(BUNDLE) — version $(VERSION) ($(BUILD))"
 

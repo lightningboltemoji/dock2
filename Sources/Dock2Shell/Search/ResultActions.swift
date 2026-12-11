@@ -86,18 +86,18 @@ struct ResultActions {
         var actions = [
             ResultAction(title: "Open", key: "↩", run: { dock.open(app) }),
             ResultAction(title: "Show in Files", key: "⌘↩", keepsOpen: true, run: {
-                guard let url = AppDirectory.locate(app) else { return }
+                guard let url = apps.locate(app) else { return }
                 showInFiles([url])
             }),
             ResultAction(title: "Show in Finder", isAlternate: true, run: {
-                guard let url = AppDirectory.locate(app) else { return }
+                guard let url = apps.locate(app) else { return }
                 FileViewerTakeover.showInFinder([url])
             }),
         ]
-        if settings[Settings.pinned].contains(app) {
-            actions.append(ResultAction(title: "Remove from Dock", run: { settings.dockChoices.unpin(app) }))
+        if settings[dockChoices: apps].pinned.contains(app) {
+            actions.append(ResultAction(title: "Remove from Dock", run: { settings[dockChoices: apps].unpin(app) }))
         } else {
-            actions.append(ResultAction(title: "Keep in Dock", run: { settings.dockChoices.pin([app]) }))
+            actions.append(ResultAction(title: "Keep in Dock", run: { settings[dockChoices: apps].pin([app]) }))
         }
         if let process = running.running(app) {
             actions.append(ResultAction(title: "Hide", run: { process.hide() }))

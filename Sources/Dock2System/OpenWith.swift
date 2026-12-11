@@ -23,10 +23,7 @@ public enum OpenWith {
     }
 
     /// "Xcode", as a menu names it.
-    public static func name(_ app: URL) -> String {
-        let name = FileManager.default.displayName(atPath: app.path)
-        return name.hasSuffix(".app") ? String(name.dropLast(4)) : name
-    }
+    public static func name(_ app: URL) -> String { AppCatalog.name(of: app) }
 
     private static func identity(_ app: URL) -> String {
         Bundle(url: app)?.bundleIdentifier ?? app.standardizedFileURL.path

@@ -54,6 +54,8 @@ import Testing
         #expect(try Self.written(Settings.searchFirst, [NSHomeDirectory() + "/Developer"]) == "[search]\nfirst-folders = [\"~/Developer\"]\n")
         #expect(try Self.written(Settings.pinned, [AppRef(bundleIdentifier: "com.apple.Safari", path: "/Applications/Safari.app")])
                 == "[dock]\npinned = [\"com.apple.Safari\"]\n")
+        #expect(try Self.written(Settings.pinned, [AppRef(bundleIdentifier: "com.example.app", path: "/Applications/Example", isByPath: true)])
+                == "[dock]\npinned = [\"/Applications/Example\"]\n")
     }
 
     /// An absent key already means the default; writing one down would pin it.

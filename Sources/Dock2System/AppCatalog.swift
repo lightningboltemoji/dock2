@@ -9,11 +9,14 @@ import Dock2Core
 public final class AppCatalog {
     public struct App: Sendable, Equatable {
         public let ref: AppRef
+        /// Where its bundle is: past the link, for an app found by one.
         public let url: URL
-        /// The localised display name first, then the bundle's own name if it differs.
+        /// What it is called (`name(of:)`), then its file's name and the bundle's others, where they differ.
         public let names: [String]
-        /// Its build, which an update in place changes.
+        /// Its build, which an update in place changes, and its pasted icon's date (`version(of:)`).
         public var version: String? = nil
+        /// The link it was found by, if it was.
+        public var link: URL? = nil
     }
 
     public nonisolated static let roots: [URL] = {
@@ -45,8 +48,9 @@ public final class AppCatalog {
         }
     }
 
-    /// Every `.app` under `roots`, never descending into a bundle — so no helper inside an app — and at most
-    /// three folders down, for vendors' folders in `/Applications`. Finder is added: it lives in CoreServices.
+    /// Every `.app` under `roots`, and every one a link there leads to, never descending into a bundle — so no
+    /// helper inside an app — and at most three folders down, for vendors' folders in `/Applications`. Finder is
+    /// added: it lives in CoreServices.
     nonisolated static func scan(_ roots: [URL]) -> [App] {
         var found: [App] = []
         var seen: Set<AppRef> = []
@@ -56,7 +60,7 @@ public final class AppCatalog {
         }
         add(URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app"))
         for root in roots {
-            guard let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: [.isDirectoryKey],
+            guard let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: [.isDirectoryKey, .isAliasFileKey],
                                                                   options: [.skipsPackageDescendants]) else { continue }
             for case let url as URL in enumerator {
                 // Dot-files only: Safari in /Applications is a symlink flagged hidden.
@@ -65,6 +69,8 @@ public final class AppCatalog {
                 } else if url.pathExtension == "app" {
                     add(url)
                     enumerator.skipDescendants()
+                } else if AppLink.isLink(url) {
+                    add(url)
                 } else if enumerator.level >= 3 {
                     enumerator.skipDescendants()
                 }
@@ -73,21 +79,38 @@ public final class AppCatalog {
         return found
     }
 
+    /// The app at `url`, or that a link there leads to; nil for a link to anything else.
     public nonisolated static func app(at url: URL) -> App? {
-        let bundle = Bundle(url: url)
-        var display = FileManager.default.displayName(atPath: url.path)
-        if display.hasSuffix(".app") { display.removeLast(4) }
-        var names = [display]
-        for key in ["CFBundleDisplayName", "CFBundleName"] {
-            if let name = bundle?.object(forInfoDictionaryKey: key) as? String, !name.isEmpty, !names.contains(name) { names.append(name) }
-        }
-        return App(ref: AppRef(bundleIdentifier: bundle?.bundleIdentifier, path: url.path), url: url, names: names,
-                   version: version(of: url))
+        let isLink = AppLink.isLink(url)
+        guard let target = AppLink.target(of: url), !isLink || target.pathExtension == "app" else { return nil }
+        let bundle = Bundle(url: target)
+        var names: [String] = []
+        for name in [name(of: target), fileName(of: url)] + nameKeys.map({ bundle?.object(forInfoDictionaryKey: $0) as? String ?? "" })
+        where !name.isEmpty && !names.contains(name) { names.append(name) }
+        return App(ref: AppRef(bundleIdentifier: bundle?.bundleIdentifier, path: url.path), url: target, names: names,
+                   version: version(of: target), link: isLink ? url : nil)
     }
 
-    /// From the Info.plist on disk: `Bundle` keeps what it first read, through an update.
+    /// What the app calls itself, localised, as macOS does while it runs (`NSRunningApplication.localizedName`):
+    /// its display name, else its bundle name, else its file's, which is all the system Dock goes by.
+    public nonisolated static func name(of app: URL) -> String {
+        let bundle = Bundle(url: app)
+        return nameKeys.lazy.compactMap { bundle?.object(forInfoDictionaryKey: $0) as? String }.first { !$0.isEmpty } ?? fileName(of: app)
+    }
+
+    private nonisolated static let nameKeys = ["CFBundleDisplayName", "CFBundleName"]
+
+    private nonisolated static func fileName(of url: URL) -> String {
+        let name = FileManager.default.displayName(atPath: url.path)
+        return name.hasSuffix(".app") ? String(name.dropLast(4)) : name
+    }
+
+    /// Its build, and when an icon of its own was last pasted on the bundle, by it or in Finder's Get Info. From
+    /// the Info.plist on disk: `Bundle` keeps what it first read, through an update.
     public nonisolated static func version(of url: URL) -> String? {
-        NSDictionary(contentsOf: url.appendingPathComponent("Contents/Info.plist"))?["CFBundleVersion"] as? String
+        let build = NSDictionary(contentsOf: url.appendingPathComponent("Contents/Info.plist"))?["CFBundleVersion"] as? String
+        let pasted = try? FileManager.default.attributesOfItem(atPath: url.appendingPathComponent("Icon\r").path)[.modificationDate] as? Date
+        return pasted.map { "\(build ?? "") \($0.timeIntervalSince1970)" } ?? build
     }
 
     /// The system's own record of use (`kMDItemUseCount`, `kMDItemLastUsedDate`), read once per app: the

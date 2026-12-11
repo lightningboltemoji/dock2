@@ -1,5 +1,6 @@
 import AppKit
 import Dock2Core
+import Dock2System
 
 /// What installing a plugin, or switching on a first-party one, asks ([asking](product/plugins/permissions.md#asking)):
 /// a row for each capability with dock2's lines, the plugin's reason and a switch. An update asks only about
@@ -107,16 +108,14 @@ extension HostPort {
 }
 
 extension PluginManifest {
-    /// dock2's lines for `capability`, an app named as LaunchServices names it.
+    /// dock2's lines for `capability`, an app named as dock2 names it everywhere.
     public func describe(_ capability: PluginCapability, settings: [String: String]) -> [String] {
         lines(capability, settings: settings, appName: Self.appName)
     }
 
     /// "Zed", not "dev.zed.Zed", for an app this Mac has.
     static func appName(_ bundle: String) -> String? {
-        NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle).map {
-            FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "")
-        }
+        NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle).map(AppCatalog.name(of:))
     }
 
     /// Its settings' defaults: what it would run with, before anyone chose.

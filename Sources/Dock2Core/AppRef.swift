@@ -5,11 +5,17 @@ import Foundation
 public struct AppRef: Sendable, Hashable, Codable, CustomStringConvertible {
     public var bundleIdentifier: String?
     public var path: String
+    /// Listed by its path though it may have a bundle identifier: a link to it, followed to whichever copy it
+    /// leads to. Not part of what identifies the app.
+    public var isByPath = false
 
-    public init(bundleIdentifier: String?, path: String) {
+    public init(bundleIdentifier: String?, path: String, isByPath: Bool = false) {
         self.bundleIdentifier = bundleIdentifier
         self.path = path
+        self.isByPath = isByPath
     }
+
+    private enum CodingKeys: String, CodingKey { case bundleIdentifier, path }
 
     /// What identifies the app: its bundle identifier, which LaunchServices compares without case, else
     /// its path.

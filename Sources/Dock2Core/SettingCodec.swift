@@ -109,9 +109,9 @@ extension SettingCodec where Value == [String] {
 }
 
 extension SettingCodec where Value == [AppRef] {
-    /// Each app by its bundle identifier, or its path for an app without one.
+    /// Each app by its bundle identifier, or by a path: an app's without one, or a link's.
     static var apps: SettingCodec {
-        SettingCodec(legend: "Bundle identifiers, or the path of an app without one.", read: { value in
+        SettingCodec(legend: "Bundle identifiers, or a path: an app's without one, or a link's to follow.", read: { value in
             try SettingCodec.strings(nil, value).map { entry in
                 guard let app = AppRef(written: entry) else { throw SettingProblem("lists an empty app") }
                 return app
@@ -121,14 +121,17 @@ extension SettingCodec where Value == [AppRef] {
 }
 
 extension AppRef {
-    /// An app as the config file writes one: its bundle identifier, or its path for an app without one.
+    /// An app as the config file writes one: its bundle identifier, or its path if it has none or is listed by it.
     init?(written: String) {
         guard !written.isEmpty else { return nil }
         self = written.hasPrefix("/") || written.hasPrefix("~")
-            ? AppRef(bundleIdentifier: nil, path: HomePath.expand(written)) : AppRef(bundleIdentifier: written, path: "")
+            ? AppRef(bundleIdentifier: nil, path: HomePath.expand(written), isByPath: true) : AppRef(bundleIdentifier: written, path: "")
     }
 
-    var written: String { bundleIdentifier ?? HomePath.abbreviate(path) }
+    var written: String { isByPath ? HomePath.abbreviate(path) : key }
+
+    /// As `[icons]` keys it, whose icon is the app's however the app is listed.
+    var key: String { bundleIdentifier ?? HomePath.abbreviate(path) }
 }
 
 extension SettingCodec where Value == Shortcut {

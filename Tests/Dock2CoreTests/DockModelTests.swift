@@ -21,6 +21,15 @@ private let safari = app("com.apple.Safari"), mail = app("com.apple.mail"), zoom
         #expect(DockModel.pinning([zoom, .finder], atGap: nil, in: [], drawable: drawable) == [zoom, .finder])
     }
 
+    /// Moved as itself, running, an app pinned by its link stays pinned by it; dropped as a link, it becomes so.
+    @Test func anAppPinnedByItsLinkStaysSoAsItMoves() {
+        let link = AppRef(bundleIdentifier: "us.zoom.xos", path: "/Applications/Zoom", isByPath: true)
+        let moved = DockModel.pinning([zoom], atGap: 0, in: [safari, link], drawable: { _ in true })
+        #expect(moved == [zoom, safari] && moved[0].isByPath && moved[0].path == link.path)
+        let dropped = DockModel.pinning([link], atGap: nil, in: [zoom, safari], drawable: { _ in true })
+        #expect(dropped == [safari, zoom] && dropped[1].isByPath)
+    }
+
     /// The Files tile is dock2's own, and Finder an app like any other beside it: pinned, or running — which its
     /// caller counts only while it has a window open.
     @Test func theFilesTileComesFirstAndFinderIsAnApp() {

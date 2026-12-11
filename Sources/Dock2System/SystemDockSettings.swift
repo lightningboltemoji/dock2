@@ -38,19 +38,19 @@ public struct SystemDockSettings: Equatable {
     }
 
     /// `persistent-apps`: each app tile's bundle identifier and file URL. Spacers and anything without an
-    /// app are skipped.
+    /// app are skipped. A link has no identifier, or one the Dock made up, and is kept by its path.
     static func pinnedApps(_ value: PlistValue?) -> [AppRef] {
         guard case .array(let tiles)? = value else { return [] }
         return tiles.compactMap { tile in
             guard case .dictionary(let fields) = tile, case .dictionary(let data)? = fields["tile-data"] else { return nil }
             var bundleIdentifier: String?
-            if case .string(let id)? = data["bundle-identifier"] { bundleIdentifier = id }
+            if case .string(let id)? = data["bundle-identifier"], !id.hasPrefix(":no-bundle:") { bundleIdentifier = id }
             var path: String?
             if case .dictionary(let file)? = data["file-data"], case .string(let string)? = file["_CFURLString"] {
                 path = URL(string: string).map(\.path) ?? string
             }
             guard bundleIdentifier != nil || path != nil else { return nil }
-            return AppRef(bundleIdentifier: bundleIdentifier, path: path ?? "")
+            return AppRef(bundleIdentifier: bundleIdentifier, path: path ?? "", isByPath: bundleIdentifier == nil)
         }
     }
 

@@ -1,5 +1,6 @@
 import Darwin
 import Dock2Core
+import Dock2System
 @testable import Dock2Plugins
 import Foundation
 import Testing

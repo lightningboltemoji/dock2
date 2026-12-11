@@ -133,6 +133,7 @@ public final class AppController: NSObject, NSApplicationDelegate {
         settings.onUnreadable = { [weak panel] problem in panel?.notice("config.toml can't be read: line \(problem.line), \(problem.message)") }
         settings.onRefused = { [weak panel] problem in panel?.notice("Not saved: config.toml has a mistake on line \(problem.line)") }
         if let problem = settings.unreadable { settings.onUnreadable?(problem) }
+        apps.onHeavyIcon = { [weak panel] name, bytes in panel?.notice("Drawing \(name)'s icon is using \(bytes >> 20) MB of memory") }
         panel.form = settings[Settings.fieldForm]
         observations.append(settings.observe(Settings.fieldForm) { [weak panel] form in panel?.form = form })
         let interaction = InteractionController(stage: stage, panel: panel, dock: dock, settings: settings)

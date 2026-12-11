@@ -111,6 +111,7 @@ final class DockController: DockDragHandler {
         windows.onChange = { [weak self] in self?.windowsChanged() }
         dockItems.onMinimisedChange = { [weak self] in self?.windowsChanged() }
         dockItems.onBadgesChange = { [weak self] in self?.badgesChanged() }
+        apps.onOwnIconChange = { [weak self] app in self?.iconChanged(app) }
         for key in [Settings.tileSize, Settings.revealDelay, Settings.hideDelay] as [SettingKey<Double>] {
             observations.append(settings.observe(key) { [weak self] _ in self?.settingsChanged() })
         }
@@ -174,7 +175,7 @@ final class DockController: DockDragHandler {
         composedFinderOpen = finderIsOpen
         let runningApps = running.apps.map(\.ref).filter { apps.entry($0) != nil && isOpen($0) }
         // The shelf has no sideline: there, sidelined apps stand among the running apps.
-        let sidelined = settings[Settings.dockStyle] == .glass ? settings[Settings.sidelined] : []
+        let sidelined = settings[Settings.dockStyle] == .glass ? settings[dockChoices: apps].sidelined : []
         let wasSidelined = sideline
         sideline = DockModel.sideline(sidelined, running: runningApps)
         slots = DockModel.compose(pinned: shownPinned, running: runningApps, showRunning: settings[Settings.showRunning],
@@ -201,6 +202,7 @@ final class DockController: DockDragHandler {
         let layout = DockLayout(metrics: metrics, kinds: row.map(\.kind), sidelined: puck.count, screen: stage.bounds)
         // The puck's apps changing on the glass is the sideline's own motion, the whole dock with it.
         if motion != nil, sideline != wasSidelined, layout.shelf == nil, self.layout?.shelf == nil { motion = .sideline }
+        apps.showTiles(of: slots.compactMap { $0.tile?.app } + sideline)
         let shownPlatter = autoHide.isShown || DisplayOptions.reduceMotion
         self.layout = layout
         view.frame = CGRect(x: 0, y: 0, width: stage.bounds.width, height: layout.platter.maxY + Self.headroom)
@@ -213,6 +215,14 @@ final class DockController: DockDragHandler {
         view.setRing(ring)
         label.hide()
         placeCaret(animated: false)
+    }
+
+    /// An app's icon redrawn on its tile and its minimised windows' alone: a relayout would take the label away.
+    private func iconChanged(_ app: AppRef) {
+        let windows = composedWindows.filter { window in running.apps.contains { $0.pid == window.pid && $0.ref == app } }
+        for kind in [.app(app)] + windows.map({ TileKind.window($0.id) }) {
+            if let tile = tile(kind) { view.setImage(tile.image, for: kind) }
+        }
     }
 
     /// The platter, where it is when shown, in the stage's coordinates.
@@ -654,7 +664,8 @@ final class DockController: DockDragHandler {
 
     /// Launches the app, or brings it forward and reopens a window, as the Dock does.
     func open(_ app: AppRef) {
-        guard let url = apps.entry(app)?.url else { return }
+        // Looked up as it opens, not as the tile was drawn: a link may have moved on since.
+        guard let url = apps.locate(app) else { return }
         onOpened?()
         onOpenedApp?(app)
         if !running.isRunning(app) { setLaunching(app, true) }
@@ -733,11 +744,11 @@ final class DockController: DockDragHandler {
         // Running, Open brings it forward and reopens a window, as a click does.
         builder.item("Open") { [weak self] in self?.open(app) }
         builder.item("Show in Files") { [weak self] in
-            guard let url = self?.apps.entry(app)?.url else { return }
+            guard let url = self?.apps.locate(app) else { return }
             self?.onFiles?(nil, [url])
         }
         builder.separator()
-        let choices = settings.dockChoices
+        let choices = settings[dockChoices: apps]
         if choices.pinned.contains(app) {
             builder.item("Remove from Dock") { [weak self] in self?.unpin(app) }
         } else {
@@ -746,7 +757,8 @@ final class DockController: DockDragHandler {
         if settings[Settings.dockStyle] == .glass {
             let sidelined = choices.sidelined.contains(app)
             builder.item("Sideline", state: sidelined ? .on : .off) { [weak self] in
-                sidelined ? self?.settings.dockChoices.unsideline(app) : self?.settings.dockChoices.sideline(app)
+                guard let self else { return }
+                sidelined ? self.settings[dockChoices: self.apps].unsideline(app) : self.settings[dockChoices: self.apps].sideline(app)
             }
         }
         builder.item("Change Icon…", enabled: onChangeIcon != nil) { [weak self] in self?.onChangeIcon?(.app(app)) }
@@ -777,15 +789,15 @@ final class DockController: DockDragHandler {
 
     /// The pinned apps the dock draws: those installed.
     private var shownPinned: [AppRef] {
-        DockModel.shown(settings[Settings.pinned]) { apps.entry($0) != nil }
+        DockModel.shown(settings[dockChoices: apps].pinned) { apps.entry($0) != nil }
     }
 
     private func pin(_ new: [AppRef], at gap: Int?) {
-        settings.dockChoices.pin(new, atGap: gap) { apps.entry($0) != nil }
+        settings[dockChoices: apps].pin(new, atGap: gap) { apps.entry($0) != nil }
     }
 
     private func unpin(_ app: AppRef) {
-        settings.dockChoices.unpin(app)
+        settings[dockChoices: apps].unpin(app)
     }
 
     // MARK: - Dragging
@@ -839,14 +851,14 @@ final class DockController: DockDragHandler {
             pin(new, at: gap)
             return true
         case .files(let urls):
-            guard let target = drag.target, let app = target.app, let appURL = apps.entry(app)?.url else { return false }
+            guard let target = drag.target, let app = target.app, let appURL = apps.locate(app) else { return false }
             NSWorkspace.shared.open(urls, withApplicationAt: appURL, configuration: NSWorkspace.OpenConfiguration())
             return true
         }
     }
 
     func tileDragEnded(offTheDock: Bool) {
-        if offTheDock, case .tile(let kind)? = drag?.payload, let app = kind.app, settings[Settings.pinned].contains(app) {
+        if offTheDock, case .tile(let kind)? = drag?.payload, let app = kind.app, settings[dockChoices: apps].pinned.contains(app) {
             unpin(app)
         }
         endDrag()
@@ -884,9 +896,8 @@ final class DockController: DockDragHandler {
 
     private static func payload(_ pasteboard: NSPasteboard) -> Drag.Payload {
         let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
-        let bundles = urls.filter { $0.pathExtension == "app" }
-        guard !bundles.isEmpty, bundles.count == urls.count else { return .files(urls) }
-        return .apps(bundles.map { AppRef(bundleIdentifier: Bundle(url: $0)?.bundleIdentifier, path: $0.path) })
+        let apps = urls.compactMap(AppLink.app(at:))
+        return apps.isEmpty || apps.count != urls.count ? .files(urls) : .apps(apps)
     }
 
     /// Where a pinned tile is among the pinned tiles on show: the gap it leaves when picked up.

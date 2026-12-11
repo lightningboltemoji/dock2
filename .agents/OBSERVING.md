@@ -101,11 +101,18 @@ tart exec tahoe-base /bin/cat /tmp/d2/dock.png > dock.png              # a captu
   ends, and have it run the commands itself, so they share its clock. Only frames that changed arrive, so the first after a
   command is the first thing that showed: line takes up on that, since a command's own start varies by tens of ms.
 - A build run from `/tmp/d2` looks for the demo plugin two folders up, in `/tmp/dev-plugins`: copy `.build/dev-plugins` there.
+  It looks for the helpers there too, in `/tmp/helpers`: without `.build/helpers/dock2-tile` no app draws its own icon.
   A release build runs it too.
 - A VM's wallpaper holds still, so unlike this Mac's screen, two captures can be diffed: take the same build twice first for
   the noise floor. Forms that loop never hold still.
 - Bound what might wait on the GUI with `timeout`. An `osascript` walking every process through System Events hung for
   over a minute, and a hung `tart exec` looks like a slow one.
+- The system Dock's own tiles are the reference for what one should say: each `AXDockItem` under the Dock's list has
+  its title, `AXURL`, `AXIsApplicationRunning` and frame. Back up `com.apple.dock` with `defaults export` before dragging
+  anything onto it. To see its tiles without what is behind them, capture its window (`SLSHWCaptureWindowList`), which is
+  empty while dock2 hides it.
+- A glide-and-drop on either Dock from a Finder window in the guest works with `drive drag`. Drop a plain app as the
+  control before concluding something is refused.
 - These images enforce no code signing: `golden-gate-base` boots with `amfi_get_out_of_my_way=1` and `tahoe-base` has
   SIP off, so the hardened runtime refuses nothing and the JIT write allowlist is open. What an entitlement allows or
   refuses is seen on this Mac — the engine's with a C program that links `Engine/target/dock2/libdockwasm.a` and is

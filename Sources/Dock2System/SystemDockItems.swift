@@ -89,7 +89,7 @@ public final class SystemDockItems: @unchecked Sendable {
             switch values[0] as? String {
             case "AXApplicationDockItem":
                 guard let url = values[1] as? URL, let label = values[2] as? String else { continue }
-                badges[AppRef(bundleIdentifier: Bundle(url: url)?.bundleIdentifier, path: url.path)] = label
+                badges[AppLink.app(at: url) ?? AppRef(bundleIdentifier: nil, path: url.path)] = label
             case "AXMinimizedWindowDockItem":
                 minimised.append((item, values[3] as? String ?? ""))
             default:

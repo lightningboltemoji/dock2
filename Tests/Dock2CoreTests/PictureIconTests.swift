@@ -120,6 +120,8 @@ import Testing
         #expect(TileIconKey(key: "files") == .files)
         #expect(TileIconKey(key: "") == nil)
         #expect(TileIconKey(key: "~/Applications/Old.app")?.key == "~/Applications/Old.app")
+        // An app pinned by its link has its icon by what it is.
+        #expect(TileIconKey.app(AppRef(bundleIdentifier: "com.example.app", path: "/Applications/Example", isByPath: true)).key == "com.example.app")
     }
 
     @Test func aShapeItCannotReadIsADiagnosticOnItsLineAndTheTileWearsItsOwn() throws {

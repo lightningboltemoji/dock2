@@ -10,10 +10,11 @@ in memory.
   `/System/Library/CoreServices/Applications` (Keychain Access, Archive Utility, Ticket Viewer…); Finder;
   `~/Applications`.
 - Any app that runs, wherever it lives, joins the catalog when it does.
+- A link there to an app elsewhere, a symlink or an alias, is that app.
 - The folders are watched: an app installed or removed is in or out of results at once.
 - Apps inside other bundles — helpers, login items — are left out.
 
-An app answers to its localised display name and to its bundle name. _Later_: aliases the user sets.
+An app goes by the name it gives itself, localised, and answers to its file's name and its bundle's too. _Later_: aliases the user sets.
 
 ## Ranking
 

@@ -508,9 +508,7 @@ private struct ClipboardSection: View {
                                 "com.apple.keychainaccess": "Keychain Access"]
 
     private static func name(of id: String) -> String {
-        NSWorkspace.shared.urlForApplication(withBundleIdentifier: id).map {
-            FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "")
-        } ?? known[id] ?? id
+        NSWorkspace.shared.urlForApplication(withBundleIdentifier: id).map(AppCatalog.name(of:)) ?? known[id] ?? id
     }
 }
 

@@ -65,8 +65,7 @@ enum IconImages {
 
     /// The app's icon as dock2 shows it, by bundle identifier.
     static func app(_ id: String) -> NSImage? {
-        let app = AppRef(bundleIdentifier: id, path: "")
-        return apps?.entry(app)?.icon ?? AppDirectory.locate(app).map { NSWorkspace.shared.icon(forFile: $0.path) }
+        apps?.entry(AppRef(bundleIdentifier: id, path: ""))?.icon
     }
 
     static func image(_ icon: Icon?, size: CGFloat = 36) -> NSImage? {

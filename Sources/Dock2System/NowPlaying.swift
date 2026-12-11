@@ -123,9 +123,7 @@ public final class NowPlaying {
     /// "Music", not "com.apple.Music": the app playing is running, and says its own name; else LaunchServices'.
     private static func name(of bundle: String) -> String {
         NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first?.localizedName
-            ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle).map {
-                FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "")
-            } ?? bundle
+            ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle).map(AppCatalog.name(of:)) ?? bundle
     }
 
     // MARK: - Commands

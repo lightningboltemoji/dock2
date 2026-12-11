@@ -11,7 +11,8 @@ Left to right:
 1. **The Files tile**, always first; it cannot be removed. A click opens Files ([files](files/README.md)), ⌥-click
    opens Finder itself. It is dock2's own, no app's: no dot, no badge.
 2. **Pinned apps**, in the user's order. The first launch copies them from the system Dock
-   ([settings](settings.md)).
+   ([settings](settings.md)). A link to an app, a symlink or an alias, can be pinned in its place: its tile is the
+   app's, and opens whichever copy the link leads to, as an app that updates by moving the link needs.
 3. **Running apps that are not pinned**, in the order they started, straight after the pinned ones: the
    system Dock puts no separator between them.
 4. A separator, then **plugin tiles**, if there are any ([plugins](plugins/README.md)).
@@ -41,7 +42,8 @@ Screen Recording; without it the tile is a blank window in the window's shape.
 
 ## The pointer
 
-- **Hover** shows the label. Under auto-hide, reaching the dock is what reveals it.
+- **Hover** shows the label: the app's name as the app has it, which the menu bar shows, where the system Dock shows
+  its file's. Under auto-hide, reaching the dock is what reveals it.
 - **Click** opens the app: launches it, or brings it forward and reopens a window. On a minimised window, it
   brings the window back.
 - **Right-click** shows the tile's actions: a running app's windows, as the system Dock lists them —

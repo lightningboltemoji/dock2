@@ -57,11 +57,11 @@ show-running-apps = true
 minimize-into-app-icon = false
 
 # The apps kept in the dock, left to right. An app not installed on this Mac is skipped.
-# Bundle identifiers, or the path of an app without one.
+# Bundle identifiers, or a path: an app's without one, or a link's to follow.
 pinned = []
 
 # Apps that run without being wanted: off to the side, on a small puck of their own while they run.
-# Bundle identifiers, or the path of an app without one.
+# Bundle identifiers, or a path: an app's without one, or a link's to follow.
 sidelined = []
 
 [search]

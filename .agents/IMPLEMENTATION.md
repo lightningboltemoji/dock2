@@ -13,15 +13,18 @@ the numbers that settled an argument live in `changes/<id>.md`.
 - **The Mac is never left changed.** dock2 replaces the system Dock by changing its preferences, and every
   other behaviour it takes over outlives it too. Whatever happens to dock2 — quit, signal, crash, SIGKILL,
   power loss — there is a path that puts the user's own state back (§4), and no path that loses it.
-- **Private API on stated terms.** Six places use it, each because nothing public does the job: the glass
+- **Private API on stated terms.** Seven places use it, each because nothing public does the job: the glass
   and the shelf's mirrors (private Core Animation classes, confined to `Glass/`, a missing class degrading to
   `NSGlassEffectView` and to a shelf that reflects nothing, a missing key to going unwritten, §3), the hot key
   table (SkyLight's symbolic hot keys, confined to `HotKeyTable`, §6), Now Playing (MediaRemote,
   confined to `NowPlaying.swift` and its helper, §11) and minimised windows' pictures (SkyLight's window
   capture and HIServices' window number, confined to `WindowCapture`, degrading to a blank window, §5) and
   a permission never asked told from one answered (TCC's preflight, confined to `PromptedPermission`,
-  degrading to asking, §12), and a plugin's program answering to macOS for itself
-  (`responsibility_spawnattrs_setdisclaim`, confined to `Disclaim`, degrading to running nothing, §11).
+  degrading to asking, §12), and a program that runs others' code — a plugin's command, an app's Dock tile
+  plug-in — answering to macOS for itself (`responsibility_spawnattrs_setdisclaim`, confined to `Disclaim`,
+  degrading to running nothing, §5 and §11), and an app's drawn icon costing no more each time it is drawn
+  (CoreGraphics' `CGRIPImageCachePurge`, confined to `dock2-tile`, degrading to some hundreds of MB more, which dock2
+  says, §5).
   Each is reached by name at runtime and checked before use; nothing that decides correctness depends on it.
 
 ---
@@ -351,19 +354,47 @@ neither: `DockChoices` moves it from one list to the other, the dock's menu and 
 through `SettingsStore.dockChoices`, which writes both keys. Snow Leopard's shelf has no puck, and there
 sidelined apps stand among the running apps. `DockLayout` places tiles and separators — a separator's slot is 0.45 of a
 tile, its line a point wide from the slot's centre, `tile − 10` tall, centred. `AppDirectory` resolves an
-app to its URL, name and icon once — the copy that runs, else the one LaunchServices prefers — and forgets one
-the catalog finds moved or at another build — its Info.plist read from disk, since `Bundle` keeps the first it
-read — the dock redrawn. The catalog watches only its folders, so an app found elsewhere, as Homebrew's are, is
+app to its URL, name and icon once — the copy that runs, else the one the user's link to it leads to, else the
+one LaunchServices prefers — and forgets one the catalog finds moved or at another build — its Info.plist read
+from disk, since `Bundle` keeps the first it read — or with another icon pasted on its bundle, the dock redrawn.
+Its name is `AppCatalog.name(of:)`, what the app calls itself: `CFBundleDisplayName`, else `CFBundleName`, else its
+file's, which is what `NSRunningApplication.localizedName` says while it runs. The system Dock's label is always the
+file's. The catalog watches only its folders, so an app found elsewhere, as Homebrew's are, is
 forgotten too when it runs from somewhere other than its entry's URL (`forgetMoved`, on every change to the
 running apps). Icons are rendered at the tile's size: an `NSWorkspace` icon reports
 32pt, and rasterised at that size it would be stretched. A new size renders the icon again (`TileLayer`), and
 its layer lies on whole device pixels, origin and size (`pixelSnapped`): slots fall at fractions of a point,
 and a bitmap off the grid is resampled.
 
+**A link to an app** (`AppLink`), a symlink or a Finder alias, is what an app that keeps its versions in a folder of
+its own leaves in Applications. `pinned` and `sidelined` hold it by its path (`AppRef.isByPath`), and `AppDirectory.resolve`
+gives that entry the bundle identifier of what it leads to, so everywhere past the settings it equals the app
+running: one tile, lit, badged. All of the dock reads and writes the two lists through `SettingsStore`'s
+`[dockChoices:]`, which resolves them and writes a path back as the path. Where the app opens from is looked up at the
+click (`locate`), not taken from the tile, since the link may have moved on. The links the catalog finds in the
+application folders are followed too, for an app pinned by its bundle identifier: LaunchServices would open the
+newest copy it has seen, not the one linked. A dropped link is pinned by its path, but for one into `/System`, as Safari's in
+`/Applications` is. A link that leads nowhere is an app not installed.
+
+**The icon an app draws itself**: one picked in the app's own settings, Calendar's day, Clock's time. Such an app ships a
+Dock tile plug-in, named in its Info.plist (`NSDockTilePlugIn`), which the Dock loads whether or not the app runs. No app is a
+case of its own: any that names one it has is hosted, the system's too. `DockTilePlugIns` runs each for
+as long as its app has a tile (`AppDirectory.showTiles`, at each relayout), in a `dock2-tile` of its own
+(`Helpers/dock-tile`): the plug-in is given an `NSDockTile` whose `display` renders its view at 512 pixels in Display P3
+and sends it as a PNG over stdout, at most ten a second; an empty one is the bundle's icon back. The picture becomes the entry's
+`own`, and the tile alone is redrawn. A helper ends when its stdin does, so with dock2; one that crashes is started
+again three times, one that cannot load is left. It is the app's code, so it runs disclaimed (`Disclaim`), with
+`HOME` and `TMPDIR` alone, and only the helper has `disable-library-validation`. A badge it sets is ignored, since dock2
+reads every app's off the Dock. CoreGraphics keeps a scaled copy of each image drawn into a bitmap, hundreds of MB of them
+before it lets any go, so the helper empties that cache after each picture. Whatever the cause, a helper past 250 MB
+(`mostMemory`) at two looks running, a minute apart, is a notice and a line in the log, said again each hour that it stays so. An icon set
+in memory alone (`NSApplication.applicationIconImage`) reaches only the Dock: no API reads it, and the hidden Dock's
+tiles lie below its window, where a capture finds nothing.
+
 **The user's own icons** ([icons](product/icons.md)) are `[icons]`, read into `TileIcons` (§5's Settings): each
 entry keyed by its tile (`TileIconKey`: `files`, or an app as `pinned` names one) and either a file — a compiled
 asset catalog and which of its icons — one of Cairo's pictures (`PictureIcon`), or another app's own icon. `AppDirectory` is the one
-resolver: an entry's `icon` is the one dock2 shows, its `own` the app's own. A picture is drawn by
+resolver: an entry's `icon` is the one dock2 shows, its `own` the app's own, drawn by itself or its bundle's. A picture is drawn by
 `PictureIconImage`, handed to `AppDirectory` by the shell since it draws on `IconPlate`; a file through its shim;
 another app's icon is that app's own, never what it wears, so two entries cannot lead round to each other;
 anything else, or a file not yet checked or refused, is `NSWorkspace`'s. The Files tile wears `filesIcon`: the
@@ -642,7 +673,8 @@ so a file another Mac wrote wins — with open at login from `SMAppService`, and
 Every process that opens the standard store runs it first (`SettingsStore.standard`), so `dock2 plugin` before
 the app's first run can't preempt it.
 
-The dock reads only these. The first launch copies the system Dock's pinned apps (once each), tile size,
+The dock reads only these. The first launch copies the system Dock's pinned apps (once each; a link, whose
+identifier is missing or one the Dock made up, `:no-bundle:…`, by its path), tile size,
 auto-hide, reveal delay, slide speed (`autohide-time-modifier`, which scales auto-hide's slide; 0 is none),
 launch animation and where windows minimise to (`minimize-to-application`) into them (`SystemDockSettings`),
 each only where the file doesn't already say, the keys dock2 overrides read from the journal when one exists
@@ -852,7 +884,7 @@ count, then its last use. A query that starts with `~` or `/` once trimmed, as s
 | Source | Answers from | Signal |
 | --- | --- | --- |
 | Calculator | `Calculator` (`Dock2Calc`): fend's live preview, on a queue of its own, cut off at the 50 ms budget | none: its section is first and its one answer matches exactly, so it is the top hit unless a learned pick is |
-| Apps | `AppCatalog`: `/Applications`, `/System/Applications`, CoreServices' Applications, `~/Applications`, Finder, three folders deep, never inside a bundle, watched with FSEvents; and the running apps | running, then dock2's own use; `kMDItemUseCount` and the last use only between equals |
+| Apps | `AppCatalog`: `/Applications`, `/System/Applications`, CoreServices' Applications, `~/Applications`, Finder, three folders deep, links to apps followed, never inside a bundle, watched with FSEvents; and the running apps | running, then dock2's own use; `kMDItemUseCount` and the last use only between equals |
 | Commands | dock2's own: Settings, Clipboard History, Toggle Auto-hide, Quit Dock2 | dock2's own use |
 | Files | `MDQuery`, synchronous on a queue of its own, capped at 2,000: each word `kMDItemDisplayName == "w*"cdw`, apps excluded; one or two characters search the near places — the protected folders only where looking asks nothing (`FileAccess.isClosed`, the rule Files' locks and the preview's folder count use too: choosing Full Disk Access is not the grant) — and what was used in 90 days; "Show all" lists the section's own results in Files, as search filtered and ranked them, until the query is changed there | `FileRanking`: near places, home and the folders Settings → Search ranks first, elsewhere, system; recency; depth; build and dependency trees and hidden folders last |
 
@@ -1648,8 +1680,9 @@ not showing is refused. The CLI exits 69 when no dock2 is listening.
 
 - **The bundle is `Dock2.app`, and Dock2 is the name people see**: `CFBundleName` and `CFBundleDisplayName`,
   which Finder, Spotlight, the menu bar and the privacy lists show, and every string in the GUI. The
-  executable, the CLI, the archive, paths and identifiers stay `dock2`. `make app` copies in the first-party plugins — not the demo (§11) — and the Now Playing helper, and signs the
-  helper before the bundle, since notarization wants every Mach-O signed.
+  executable, the CLI, the archive, paths and identifiers stay `dock2`. `make app` copies in the first-party plugins — not the demo (§11) — and the helpers, Now Playing's and
+  `dock2-tile`, and signs them before the bundle, since notarization wants every Mach-O signed. `dock2-tile` has an
+  entitlement of its own, `disable-library-validation`, without which the hardened runtime refuses other teams' plug-ins.
 - **The icon is `Resources/dock2.icon`**, an Icon Composer document that `make app` compiles with actool into
   `Assets.car` and `dock2.icns`. actool is in Xcode only, so a Command Line Tools build has no icon. The
   document is written by `Resources/icon.py` (`make icon-source`, uv), which fits Inter's 2 to the Dock's
@@ -1657,7 +1690,8 @@ not showing is refused. The CLI exits 69 when no dock2 is listening.
   document in every appearance without a build; `xcrun ictool` is another tool, of actool's.
 - **The icon tests' catalogs are built, not committed**: `make fixtures` compiles `Tests/Dock2SystemTests/Fixtures`
   — two `.icon` documents, and an `.xcassets` holding a flat icon — with actool into `.build/fixtures`, which `make
-  test` does first. A pack of two empty icons is 3 MB of flat fallbacks.
+  test` does first. A pack of two empty icons is 3 MB of flat fallbacks. It also builds `Tile.app`, whose Dock tile
+  plug-in (`Fixtures/tile.m`) `DockTilePlugIns`' tests host.
 - **The plates are `Resources/Plates`** (`IconPlate`, §5): Icon Composer's plate for an empty icon, filled
   black and filled white, 512 px, which `Resources/plates.py` renders with that `ictool` (`make
   plates-source`, uv). Xcode alone has it, so the PNGs are committed. `make build` copies them beside the

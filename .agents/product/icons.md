@@ -6,6 +6,13 @@ a white folder on its violet plate, drawn as dock2's other icons among apps are 
 so it is never taken for Finder's tile beside it. Finder's icon is one choice away. Everywhere else on the Mac —
 Finder, ⌘⇥, Launchpad — an app keeps its own.
 
+- **An app's own icon is the one chosen in the app**, where its settings offer a choice, as Rex's and Ghostty's do:
+  the tile follows it as it changes, whether or not the app is running. That is every app that tells the Dock of
+  its choice for when it isn't running, and any that puts the icon on its bundle. One that only changes its icon
+  while it runs tells the system Dock alone, and keeps its bundle's here.
+- **One that changes by itself** is followed the same way: Calendar's shows the day, and Clock's the time.
+- **An app whose icon takes too much memory to draw** is said in a notice, by name.
+
 - **Wherever dock2 shows the app as an app**: its tile, on the dock or the puck; a minimised window's corner;
   search's app rows; Open With; a plugin's view that names it. Where dock2 shows it as a file — a row in Files,
   a file in search — it is what Finder shows, since the bundle has not changed.
