@@ -3,9 +3,9 @@ import Dock2System
 import Foundation
 import SQLite3
 
-/// A plugin's storage ([runtime](product/plugins/runtime.md#storage)): string keys to string values in SQLite,
-/// `storage.db` in its data folder, keys in the order of their UTF-8 bytes. Every key and value is a bound
-/// parameter; a plugin never names SQL. Worked on a queue of its own, in the order asked, opened at first use.
+/// A plugin's storage: string keys to string values in SQLite, `storage.db` in its data folder, keys in the
+/// order of their UTF-8 bytes. Every key and value is a bound parameter; a plugin never names SQL. Worked on a
+/// queue of its own, in the order asked, opened at first use.
 final class PluginStorage: @unchecked Sendable {
     struct Limits: Sendable {
         /// What every entry costs together: its key and value, and `entryCost`.
@@ -115,7 +115,7 @@ final class PluginStorage: @unchecked Sendable {
                     try query("DELETE FROM entries\(range.sql)", range.bound)
                 }
             }
-            // One already past the quota, from before it or from storage.json, may still shrink.
+            // One already past the quota, as one carried in from storage.json may be, can still shrink.
             guard change <= 0 || used + change <= limits.quota else {
                 throw PluginFailure("past its \(Self.size(limits.quota)) of storage: nothing of this write was kept")
             }

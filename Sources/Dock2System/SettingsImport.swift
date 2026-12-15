@@ -12,9 +12,8 @@ public enum SettingsImport {
             ? .standard : UserDefaults(suiteName: Dock2Identity.bundleIdentifier)!
     }
 
-    /// Carries what `defaults` holds into `file`. `openAtLogin` is the login item's state, which the file
-    /// now decides, so the first launch of a build that reads the file doesn't turn it off. Returns what it
-    /// carried, by old name.
+    /// Carries what `defaults` holds into `file`. `openAtLogin` is the login item's state, carried so the first
+    /// launch of a build that reads the file doesn't turn it off. Returns what it carried, by old name.
     @discardableResult
     public static func run(into file: SettingsFile, from defaults: UserDefaults = domain, openAtLogin: Bool? = nil) -> [String] {
         var carried: [String] = []

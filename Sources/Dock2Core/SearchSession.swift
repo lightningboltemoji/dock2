@@ -85,8 +85,8 @@ public struct SearchResult: Sendable, Equatable, Identifiable {
     }
 }
 
-/// One query's results, kept still ([search](../../.agents/product/search/README.md#order)): ranked until the
-/// first frame, frozen by it, and after it only ever added to at the far end of a section.
+/// One query's results, kept still: ranked until the first frame, frozen by it, and after it only ever added
+/// to at the far end of a section.
 public struct SearchSession: Sendable {
     public enum Row: Equatable, Sendable {
         case result(SearchResult, topHit: Bool)
@@ -114,7 +114,6 @@ public struct SearchSession: Sendable {
     public let query: Query
     /// Said at the end of a section that has results.
     public var notes: [SectionID: String] = [:]
-    /// The learned pick for this query that its results still contain, if any.
     private let picks: [String]
     private var sections: [SectionID: [SearchResult]] = [:]
     private var ids: Set<String> = []
@@ -242,7 +241,6 @@ public struct LearnedPicks: Codable, Sendable, Equatable {
         picks.append(Pick(query: query.folded, id: id, date: date, title: title))
     }
 
-    /// Forgets what one query picked.
     public mutating func forget(_ query: String) {
         picks.removeAll { $0.query == query }
     }

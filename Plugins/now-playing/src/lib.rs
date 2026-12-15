@@ -1,7 +1,3 @@
-//! Now Playing ([first-party](../../.agents/product/plugins/first-party.md#now-playing)): the tile shows the
-//! artwork, whether it plays and how far through it is; a click plays or pauses. The view has the track
-//! and its controls; the commands put them in search.
-
 use dock2_plugin::*;
 
 #[derive(Default)]
@@ -88,7 +84,7 @@ impl Plugin for NowPlaying {
         match event {
             Event::Started { .. } => {
                 out.subscribe("nowPlaying");
-                // The ring moves on while a track plays; twice a second is smooth enough at a tile's size.
+                // The ring moves on while a track plays; every two seconds is enough at a tile's size.
                 out.timer("tick", 2000, true);
                 out.set_tile("player", self.tile());
             }

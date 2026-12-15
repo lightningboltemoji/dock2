@@ -11,7 +11,6 @@ struct OnboardingChoices {
     var openAtLogin = false
 }
 
-/// The first launch, page by page ([onboarding](product/onboarding.md)).
 struct OnboardingView: View {
     let dock: SystemDockSettings
     let preview: () -> NSView
@@ -172,7 +171,6 @@ struct OnboardingView: View {
     }
 }
 
-/// Hosts an AppKit view — the dock's preview, glass and all.
 private struct PreviewHost: NSViewRepresentable {
     let make: () -> NSView
     func makeNSView(context: Context) -> NSView { make() }

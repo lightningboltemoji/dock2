@@ -1,8 +1,6 @@
 import Dock2System
 import Foundation
 
-/// Keeps a guard process watching dock2 (IMPLEMENTATION.md §4): starts one, and another whenever it dies,
-/// at most five times a minute.
 @MainActor
 final class GuardKeeper {
     private var watch: DispatchSourceProcess?

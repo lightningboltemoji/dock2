@@ -1,9 +1,7 @@
 import AppKit
 import Dock2Core
 
-/// The field's line, as the field and whatever takes its place lay it out (`PanelMetrics`): a symbol at the field's
-/// own font size and weight, its ink centred on the glyph line; the text's ink from the text line; both centred on
-/// the field's midline.
+/// Shared by the field and whatever takes its place, so the two line up.
 @MainActor
 enum FieldLine {
     static var font: NSFont { .systemFont(ofSize: PanelMetrics.fieldFont) }

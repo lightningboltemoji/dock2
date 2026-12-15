@@ -29,7 +29,6 @@ public struct JSONFile<Value: Codable> {
 }
 
 extension JSONDecoder {
-    /// dock2's JSON: dates as ISO 8601.
     static var iso8601: JSONDecoder {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
@@ -38,7 +37,7 @@ extension JSONDecoder {
 }
 
 extension JSONEncoder {
-    /// dock2's JSON: dates as ISO 8601, keys sorted so a file diffs cleanly.
+    /// Keys sorted so a file diffs cleanly.
     static var iso8601: JSONEncoder {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]

@@ -1,6 +1,6 @@
 import Foundation
 
-/// A one-bit picture, row 0 at the top ([icons](../../.agents/product/icons.md#cairos-pictures)).
+/// A one-bit picture, row 0 at the top.
 public struct PixelArt: Sendable, Equatable {
     public let width: Int
     public let height: Int

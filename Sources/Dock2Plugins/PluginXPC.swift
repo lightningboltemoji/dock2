@@ -2,9 +2,9 @@ import Dock2Core
 import Foundation
 import XPC
 
-/// XPC for plugins ([services](product/plugins/permissions.md#services)): a connection per plugin and service,
-/// opened at its first message, by Mach name and held to the team the manifest names — the name alone proves
-/// nothing, since any LaunchAgent can claim one in the user's domain.
+/// XPC for plugins: a connection per plugin and service, opened at its first message, by Mach name and held to
+/// the team the manifest names — the name alone proves nothing, since any LaunchAgent can claim one in the
+/// user's domain.
 @MainActor
 final class PluginXPC {
     /// A connection not yet activated: production's by Mach name, a test's to a listener of its own.

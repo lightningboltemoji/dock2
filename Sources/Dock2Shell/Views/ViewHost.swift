@@ -2,14 +2,13 @@ import AppKit
 import Dock2Core
 import Dock2System
 
-/// Whoever a view belongs to: dock2's own code for its views, the plugin host for a plugin's. The renderer
-/// draws `node` and tells the host what the user did; the host answers by changing `node`.
+/// The renderer draws `node` and tells the host what the user did; the host answers by changing `node`.
 @MainActor
 protocol ViewHost: AnyObject {
     var node: ViewNode { get }
     /// Set by the renderer: call it whenever `node` changes.
     var onUpdate: (() -> Void)? { get set }
-    /// An action chosen, on an item or — with no item — on the view.
+    /// A nil `item` is an action on the view.
     func perform(action: String, item: String?, in context: ViewContext)
     /// The field's text, for a list whose owner filters it.
     func filter(_ text: String)
@@ -18,7 +17,7 @@ protocol ViewHost: AnyObject {
     func submit(_ values: [String: String], in context: ViewContext)
     /// A list item's preview, asked for when it is selected, for an item that carries none.
     func detail(for item: String) -> DetailNode?
-    /// A list item's icon drawn by its owner, in place of the one it names: "Show all" draws search's.
+    /// A list item's icon drawn by its owner, in place of the one it names.
     func icon(for item: String) -> NSImage?
     /// Popped or dismissed, with the item it had selected.
     func closed(selected: String?)
@@ -33,7 +32,6 @@ extension ViewHost {
     func closed(selected: String?) {}
 }
 
-/// What a view's owner can do to the panel.
 @MainActor
 struct ViewContext {
     /// Done: dock2 goes back to resting.
@@ -43,27 +41,22 @@ struct ViewContext {
     var toast: (String) -> Void
     /// Said where the field was, after a dismissal: "Copied".
     var notice: (String) -> Void
-    /// Asks before `run`: an action marked destructive.
     var confirm: (String, @escaping () -> Void) -> Void
     /// Where ⌘Z finds what an action did: the panel's, which the field's typing shares.
     var undoManager: UndoManager?
 
-    /// An action as the user chose it: a destructive one asks first.
     func perform(_ action: ActionNode, item: String?, on host: ViewHost) {
         let run = { host.perform(action: action.id, item: item, in: self) }
         if action.destructive == true { confirm(action.title, run) } else { run() }
     }
 }
 
-/// Images for the icons a view names, at a list row's size: a symbol is a glyph, in its tint if it names one.
 /// Where an icon stands among apps' — search, Settings, the dock — it is `plated` instead.
 @MainActor
 enum IconImages {
     private static var cache: [String: NSImage] = [:]
-    /// Where an app's icon comes from: the one dock2 shows it in, the user's own among them.
     static var apps: AppDirectory?
 
-    /// The app's icon as dock2 shows it, by bundle identifier.
     static func app(_ id: String) -> NSImage? {
         apps?.entry(AppRef(bundleIdentifier: id, path: ""))?.icon
     }
@@ -95,8 +88,8 @@ enum IconImages {
         return image
     }
 
-    /// An icon as a row draws it, in its box (`PanelMetrics.Row.iconBox`): an app's or a file's as it is, its plate
-    /// within its own margin; a symbol or a picture fitted to the plate, so it shows as large as an app's beside it.
+    /// An app's or a file's icon has its plate within its own margin, so a symbol or a picture is fitted to the plate,
+    /// to show as large as an app's beside it.
     static func row(_ icon: Icon, _ row: PanelMetrics.Row) -> NSImage? {
         let box = row.iconBox
         guard let image = image(icon, size: box) else { return nil }
@@ -119,8 +112,6 @@ enum IconImages {
         return fitted
     }
 
-    /// An icon as it stands among apps': a symbol on the plate in its tint, else `tint`, else gray; a picture
-    /// cropped to the plate's shape; an app's or a file's icon as it is.
     static func plated(_ icon: Icon, tint: Tint?, size: CGFloat = 36) -> NSImage? {
         switch icon {
         case .symbol(let name, let own): return plated(symbol: name, color: IconColor(own ?? tint ?? .gray), size: size)
@@ -131,7 +122,6 @@ enum IconImages {
         }
     }
 
-    /// One of dock2's own: a symbol on the plate in any colour, violet among them.
     static func plated(symbol name: String, color: IconColor, size: CGFloat = 36) -> NSImage? {
         let key = "p:\(name):\(color.red),\(color.green),\(color.blue):\(size)"
         if let image = cache[key] { return image }
@@ -141,10 +131,8 @@ enum IconImages {
     }
 }
 
-/// A list item's accessories as its row draws them: the texts joined, the tags and icons side by side.
 @MainActor
 enum AccessoryImages {
-    /// The square an icon stands in.
     private static let iconSize: CGFloat = 16
     /// What a tag cut to fit keeps: its pill, and a few letters.
     private static let shortestTag: CGFloat = 40
@@ -183,7 +171,6 @@ enum AccessoryImages {
         tag.line.isEmpty ? nil : (TagImages.image(tag), tag)
     }
 
-    /// An icon in its square, never scaled up; a symbol that names no tint takes the secondary label colour.
     private static func mark(_ icon: Icon) -> (image: NSImage, tag: Tag?)? {
         guard let image = IconImages.image(icon, size: 22) else { return nil }
         let fitted = IconImages.fitted(image, to: min(iconSize, max(image.size.width, image.size.height)), in: iconSize)
@@ -191,15 +178,13 @@ enum AccessoryImages {
     }
 }
 
-/// A tag as a pill: its text in the tint, over the tint faintly; without one, the secondary label colour.
-/// An image drawn as it is shown, so it follows the appearance.
+/// Drawn as it is shown, so it follows the appearance.
 @MainActor
 enum TagImages {
     static let font = NSFont.systemFont(ofSize: 11, weight: .medium)
     static let height: CGFloat = 18
     /// Between tags, side by side or a line apart.
     static let gap: CGFloat = 6
-    /// The widest a pill draws: a tag is short text, and past this its text ends in an ellipsis.
     static let widest: CGFloat = 240
     private static let padding: CGFloat = 7
 

@@ -3,9 +3,6 @@ import Carbon.HIToolbox
 import Dock2Core
 import SwiftUI
 
-/// A field that records the next chord typed into it, at a control's size, so a Form row keeps it beside its
-/// label and on the label's baseline. A global shortcut takes its chord from every app, so only chords that
-/// type nothing are taken: with ⌘ or ⌃, or a function key.
 struct ShortcutRecorder: View {
     @Binding var chord: KeyChord?
 

@@ -1,6 +1,6 @@
 import Foundation
 
-/// What a plugin may reach ([permissions](product/plugins/permissions.md)), in the order the sheet shows them.
+/// What a plugin may reach, in the order the sheet shows them.
 public enum PluginCapability: String, Codable, CodingKeyRepresentable, Sendable, CaseIterable {
     case network
     case localNetwork = "local-network"

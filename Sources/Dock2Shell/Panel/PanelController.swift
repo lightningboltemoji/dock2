@@ -1,9 +1,6 @@
 import AppKit
 import Dock2Core
 
-/// The panel: the field, in its own glass — Spotlight's, frostier than the platter's — and later whatever grows out
-/// of it: a solid ground, the field's strip of it bare, and a pane of glass laid over what grew. It rises into place
-/// over the dock, and sinks back on dismissal (`EntryMotion`).
 @MainActor
 final class PanelController {
     private let stage: Stage
@@ -13,15 +10,11 @@ final class PanelController {
     private let stack = PanelView()
     private let shadow = PanelShadow()
     private let glass = GlassView(recipe: .panel(dark: false))
-    /// Grown, what the glass lies on, and the pane over what grew (`PanelMetrics.layering`).
     private let ground = PanelGround()
     private let pane = GlassView(recipe: .pane(dark: false))
     let field = FieldView()
     let results = RowsView()
-    /// A view's bar at the field's trailing end, and the menu it opens over everything else.
     let actions = ActionsBubble()
-    /// A view's scope, at the trailing end of a bar of the ground along the panel's top, and the menu it opens down over
-    /// the pane.
     let scope = ScopeMenu()
     /// Holds the scope, cut off at the pane's top as the glass moves and at its foot at rest (`headCut`): it comes out from
     /// behind the pane as its bar opens, and its menu opens down over the pane.
@@ -33,9 +26,7 @@ final class PanelController {
         return layer
     }()
     private(set) lazy var feedback = Feedback(in: view)
-    /// What a screen shows — its view, its bar — within the glass's shape as it grows (`clip`).
     private let content = PanelView()
-    /// A screen's view sits on it, over the pane, as search's rows do.
     private let slot = ScreenSlot()
     private let clip: CALayer = {
         let layer = CALayer()
@@ -44,13 +35,11 @@ final class PanelController {
     }()
     private var extent: CGFloat = 0
     private(set) var isShown = false
-    /// Counts fades, so a delayed one superseded by a later one does nothing.
     private var fades = 0
-    /// Where the platter is, in the stage's coordinates: what the panel grows from.
+    /// In the stage's coordinates.
     var platter: () -> CGRect? = { nil }
-    /// What the field is while nothing is typed (`Settings.fieldForm`), from the next showing.
+    /// Takes effect from the next showing.
     var form: FieldForm = .capsule
-    /// Plays the panel's glass, shadow, clip and reveal — and its form, if it has one — while it shows.
     private var driver: FormDriver?
     private let faces = GemFaces()
 
@@ -100,17 +89,13 @@ final class PanelController {
 
     // MARK: - The form
 
-    /// The form shown: none where the system's display settings ask for plain glass or no motion, nor
-    /// without the glass the forms are made of.
     private var shownForm: FieldForm {
         let plain = DisplayOptions.reduceMotion || DisplayOptions.reduceTransparency || DisplayOptions.increaseContrast
         return plain || !GlassLayer.isAvailable ? .capsule : form
     }
 
-    /// Nothing typed and nothing open over the search: what a form rests in.
     private var isResting: Bool { field.string.isEmpty && screen == nil }
 
-    /// Starts `form` over the field at `frame`.
     private func startForm(_ form: FieldForm, over frame: CGRect, arriving: Bool) {
         let driver = FormDriver(form: form, glass: glass, pane: pane, ground: ground, field: field, shadow: shadow, clip: clip, rows: rowsMask, results: results, reveal: reveal, above: feedback.anchor,
                                 faces: faces, fieldFrame: frame, target: frame, resting: isResting)
@@ -119,11 +104,9 @@ final class PanelController {
         driver.start(arriving: arriving)
     }
 
-    /// The form follows the field filling and emptying, and splashes as letters land.
     private func edited(from old: String, to new: String, cleared: Bool) {
         guard let driver, isShown else { return }
         if driver.isResting != isResting {
-            // Under Reduce Motion the capsule changes at once, faded rather than poured.
             if driver.form == .capsule, DisplayOptions.reduceMotion { Motion.crossfade(view.layer, over: .slide) }
             if isResting { driver.rest(cleared: cleared) } else { driver.pour() }
         } else if !isResting, new.count > old.count {
@@ -131,7 +114,6 @@ final class PanelController {
         }
     }
 
-    /// Search's width, or the screen's showing.
     private var width = PanelMetrics.fieldSize.width
 
     private var fieldFrame: CGRect? {
@@ -142,17 +124,15 @@ final class PanelController {
         GlassLayer.Shape(frame: rect, cornerRadius: rect.height / 2, curve: .circular)
     }
 
-    /// The field alone is a capsule; grown, the panel has continuous corners, like Spotlight's.
+    /// Grown, the corners are continuous, like Spotlight's.
     private func shape(_ field: CGRect, extent: CGFloat) -> GlassLayer.Shape {
         guard extent > 0 else { return capsule(field) }
         let rect = CGRect(x: field.minX, y: field.minY, width: field.width, height: field.height + extent)
         return GlassLayer.Shape(frame: rect, cornerRadius: PanelMetrics.radius, curve: .continuous)
     }
 
-    /// The screen on top of the panel's stack, in place of the results; nil to go back to them.
     private var screen: Screen?
 
-    /// What rides the glass of the screen showing, or leaving; none under Reduce Motion, whose changes fade.
     private var riders: ScreenRiders? {
         didSet { driver?.riders = riders }
     }
@@ -226,25 +206,21 @@ final class PanelController {
 
     // MARK: - The scope
 
-    /// How far a scope's bar along the top holds the pane below the ground's rim: `PanelMetrics.scopeHead` while the
-    /// screen showing has a scope, else none.
+    /// How far a scope's bar along the top holds the pane below the ground's rim.
     private var scopeHead: CGFloat = 0
 
-    /// The bar the scope stands on, kept as it fades out with the bar closing over it, and the room its menu opens into:
-    /// down over the pane, off the field.
+    /// Kept while the scope fades out with the bar closing over it.
     private var scopeBar = CGRect.zero
     private var scopeFrames: (bar: CGRect, room: CGRect)? {
         guard let frame = fieldFrame else { return nil }
         return (scopeBar, CGRect(x: frame.minX, y: frame.maxY, width: frame.width, height: max(0, scopeBar.maxY - frame.maxY)))
     }
 
-    /// The field the Actions pill stands on, and the panel grown above it for its menu.
     private var actionsFrames: (bar: CGRect, room: CGRect)? {
         guard let frame = fieldFrame else { return nil }
         return (frame, CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: frame.height + extent))
     }
 
-    /// The scope in its bar, over a panel grown `extent` above `frame`.
     private func showScope(_ offer: ScopeOffer?, over frame: CGRect, extent: CGFloat) {
         scope.layer?.stopFading()
         scopeBar = PanelMetrics.scopeBar(over: frame, extent: extent)
@@ -256,8 +232,7 @@ final class PanelController {
         scope.needsLayout = true
     }
 
-    /// The screen's scope changed in place: the panel grows by the bar as one comes and gives it back as one goes, the
-    /// pane holding still.
+    /// The screen's scope changed in place; the pane holds still.
     func setScope(_ offer: ScopeOffer?) {
         guard let screen, let frame = fieldFrame else { return scope.setOffer(nil) }
         let head = offer == nil ? 0 : PanelMetrics.scopeHead
@@ -278,10 +253,8 @@ final class PanelController {
         grow(to: extent, animated: animated)
     }
 
-    /// Counts scopes leaving, so the end of one superseded does nothing.
     private var scopeLeavings = 0
 
-    /// The scope fades out as its bar closes over it, then goes.
     private func leaveScope() {
         scope.close(animated: false)
         scopeLeavings += 1
@@ -301,11 +274,9 @@ final class PanelController {
     /// What a screen that left still shows, until it has faded: its view stays in the slot, this its bar.
     private var leavingBar: NSView?
     private var isLeaving = false
-    /// Counts leavings, so the end of one superseded does nothing.
     private var leavings = 0
 
-    /// What `left` shows stays where it is, riding the glass as it draws back over it and fading out, then goes. It takes
-    /// no more clicks: its screen is closed.
+    /// What `left` shows fades where it is, but takes no more clicks: its screen is closed.
     private func leave(_ left: Screen) {
         isLeaving = true
         leavingBar = left.bar
@@ -324,7 +295,6 @@ final class PanelController {
         CATransaction.commit()
     }
 
-    /// What a screen that left still showed goes.
     private func endLeaving() {
         guard isLeaving else { return }
         isLeaving = false
@@ -339,8 +309,7 @@ final class PanelController {
         leavingBar = nil
     }
 
-    /// The field gives its place to a screen's bar, fading as the bar comes, and takes it back; once gone it
-    /// is hidden, so it takes no click meant for the bar.
+    /// Faded out, the field is hidden, so it takes no click meant for a screen's bar.
     private func showField(_ visible: Bool, over motion: Motion?) {
         guard isShown else {
             field.isHidden = true
@@ -355,9 +324,7 @@ final class PanelController {
         }
     }
 
-    /// The glass in `shape` — the shadow, the clip on what a screen shows and the rows' reveal with it — at once
-    /// or growing to it (`GrowthMotion`); nil for none. Its ground fades in or out, even under Reduce Motion, unless
-    /// the panel was never on screen as the clear field.
+    /// The ground fades in or out, even under Reduce Motion, unless the panel was never on screen as the clear field.
     private func setGlass(_ shape: GlassLayer.Shape?, animated: Bool = false) {
         guard let shape else {
             glass.setShapes([])
@@ -394,8 +361,7 @@ final class PanelController {
 
     private weak var hovered: (any Hoverable)?
 
-    /// The pointer moved to `point` on the screen, over the window numbered `window` (`PointerMonitor`): the
-    /// control under it is lit, and no other.
+    /// From `PointerMonitor`, with `point` in screen coordinates.
     func pointerMoved(to point: CGPoint, over window: Int) {
         var lit: (any Hoverable)?
         if isShown, window == stage.window.windowNumber {
@@ -421,8 +387,6 @@ final class PanelController {
         stack.layer!.mask = nil
         self.extent = extent
         grownHead = scopeHead
-        // Clear while it is the field alone; grown, the ground comes in under the glass on a spring of its own, the
-        // clear glass giving way to it and to the pane (`FieldMotion.setTarget`).
         setGlass(shape(frame, extent: extent), animated: animated)
         actions.needsLayout = true
         scope.needsLayout = true
@@ -431,16 +395,13 @@ final class PanelController {
     /// The scope's bar the glass was last grown for.
     private var grownHead: CGFloat = 0
 
-    /// The most the panel grows for search's rows: as high as they ever reach, on the pane.
     private static let rowsReach: CGFloat = RowsView.maximumHeight + 2 * RowsView.padding + PanelMetrics.paneInset
 
-    /// How far the panel grows for `rows`: as high as they reach, and the ground's rim above the pane; none for none.
     private static func extent(of rows: [RowModel]) -> CGFloat {
         let height = RowsView.height(of: rows)
         return height > 0 ? height + PanelMetrics.paneInset : 0
     }
 
-    /// Grows the panel to hold `rows` above the field, or shrinks it back to the field alone.
     func setResults(_ rows: [RowModel], selection: String?) {
         guard isShown, let frame = fieldFrame else { return }
         let extent = Self.extent(of: rows)
@@ -450,13 +411,11 @@ final class PanelController {
         results.show(rows, selection: selection)
         guard screen == nil else { return }
         results.isHidden = false
-        // The panel grows to its results and back, the rows showing only within the glass as it goes, from the
-        // field up (`FormDriver`).
         results.layer?.mask = rowsMask
         grow(to: extent, animated: !DisplayOptions.reduceMotion)
     }
 
-    /// The rows' mask: `reveal`, within the body's width as a form pours it out (`FormDriver`).
+    /// Clips `reveal` to the body's width as a form pours it out.
     private lazy var rowsMask: CALayer = {
         let layer = CALayer()
         layer.masksToBounds = true
@@ -474,8 +433,7 @@ final class PanelController {
         return layer
     }()
 
-    /// Brings the field in, or puts it straight there without `animated`: it rises from below, growing a
-    /// little, and fades in from its middle outward — `delay` later, to follow a dock still to arrive.
+    /// `delay` lets the entrance follow a dock still to arrive.
     func show(animated: Bool, after delay: CFTimeInterval = 0) {
         Motion.together {
             guard !isShown, let frame = fieldFrame else { return }
@@ -506,7 +464,6 @@ final class PanelController {
             field.layer?.removeAllAnimations()
             fade(field, to: 1, duration: 0, delay: 0)
             guard animated, !DisplayOptions.reduceMotion else {
-                // In place; under Reduce Motion, everything fading in together over the slide.
                 startForm(showing, over: frame, arriving: false)
                 shadow.fade(in: true, duration: 0)
                 if animated { fadeIn(frame, over: Motion.slide.duration, waveFrom: nil) }
@@ -525,7 +482,6 @@ final class PanelController {
         }
     }
 
-    /// Counts showings, so what one started does nothing once a later one has come.
     private var entrances = 0
     /// The form this showing has, taken as it began.
     private var showing: FieldForm = .capsule
@@ -534,7 +490,6 @@ final class PanelController {
     /// The turn the entrance began in has ended, so the panel has been on screen as it was then.
     private var hasArrived = false
 
-    /// The glass, its motion and the mask it fades in through reach the screen together.
     private func enter() {
         Motion.together {
             isWaiting = false
@@ -559,7 +514,6 @@ final class PanelController {
         }
     }
 
-    /// Plays the rise back, everything in the panel fading as one.
     func hide(animated: Bool) {
         Motion.together {
             guard isShown else { return }
@@ -609,8 +563,7 @@ final class PanelController {
         }
     }
 
-    /// Moves the field's contents as its glass moves, from `start` to `frame`. AppKit owns the layer, so the
-    /// move is an animation alone, ending at the transform AppKit gave it.
+    /// AppKit owns the layer, so the move is an animation alone, ending at the transform AppKit gave it.
     private func rise(_ view: NSView, from start: CGRect, to frame: CGRect, over motion: Motion) {
         guard let layer = view.layer else { return }
         // About the layer's anchor, a point p of `frame` goes to start's centre + scale × (p − frame's centre).
@@ -634,9 +587,6 @@ final class PanelController {
         return layer
     }()
 
-    /// Fades the whole panel in over `duration` through its mask — and from `origin`, in a wave spreading
-    /// across the field at `frame`. The mask holds the glass, the shadow and the contents alike, where an
-    /// alpha set and animated in one transaction would animate from the value it replaced.
     private func fadeIn(_ frame: CGRect, over duration: CFTimeInterval, waveFrom origin: CGPoint?) {
         // The shadow reaches this far past the glass.
         let covered = frame.insetBy(dx: -40, dy: -40)
@@ -655,7 +605,6 @@ final class PanelController {
         let fade = CABasicAnimation(keyPath: "opacity")
         fade.fromValue = 0
         fade.duration = duration
-        // The mask comes off once the fade ends, unless a later entrance has it.
         let entrance = entrances
         CATransaction.begin()
         CATransaction.setCompletionBlock { [weak self] in
@@ -677,20 +626,16 @@ final class PanelController {
     }
 
 
-    /// What a view's bar offers; the field leaves it room.
     func setOffers(_ offers: ViewActions?) {
         actions.setOffers(offers)
         field.trailingReserve = actions.reserve
     }
 
-    /// One of the bars' menus opened or closed: the other closes, since one menu is open at a time, and the screen
-    /// recedes while either is.
     private func menuOpened(_ open: Bool, other: BarMenu?) {
         if open { other?.close(animated: true) }
         recede(actions.isOpen || scope.isOpen)
     }
 
-    /// The screen fades back while a bar's menu is open over it, and comes forward as it closes.
     private func recede(_ receded: Bool) {
         guard let view = screen?.view else { return }
         NSAnimationContext.runAnimationGroup { context in
@@ -716,10 +661,9 @@ final class PanelController {
         feedback.notice(text, at: CGPoint(x: frame.midX, y: frame.midY))
     }
 
-    /// Puts the caret in the field: the stage must be key.
+    /// The stage must be key.
     func focus() {
         stage.window.makeFirstResponder(field.text)
-        // Selecting nothing: the caret at the end of whatever is there.
         field.text.currentEditor()?.selectedRange = NSRange(location: field.string.utf16.count, length: 0)
     }
 
@@ -730,8 +674,7 @@ final class PanelController {
         return layer
     }()
 
-    /// Fades everything but the feedback out over `motion`, through a mask: AppKit owns a layer-backed view's
-    /// opacity and puts it back.
+    /// Through a mask, since AppKit owns a layer-backed view's opacity and puts it back.
     private func fadeOut(over motion: Motion) {
         Motion.perform(nil) {
             fadeOutMask.frame = stack.bounds
@@ -763,11 +706,10 @@ final class PanelController {
     }
 }
 
-/// The panel's view, spanning the stage; only the panel itself takes the mouse, so clicks reach the dock.
+/// Spans the stage, so a click on nothing it holds passes through to the dock.
 @MainActor
 final class PanelView: NSView {
     var onAppearanceChange: ((Bool) -> Void)?
-    /// What it holds shows, but takes no clicks.
     var passesClicks = false
 
     override init(frame: CGRect) {

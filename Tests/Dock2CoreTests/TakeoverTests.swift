@@ -2,7 +2,6 @@ import Dock2Core
 import Foundation
 import Testing
 
-/// A key that was not set.
 private let unset: PlistValue? = nil
 
 @Suite struct DockOriginalTests {
@@ -83,7 +82,7 @@ private let unset: PlistValue? = nil
         #expect(try TakeoverJournal.decode(TakeoverJournal().encoded()) == TakeoverJournal())
     }
 
-    /// The first dock2 wrote only the system Dock's keys, as version 1.
+    /// A version 1 journal holds only the system Dock's keys.
     @Test func readsTheFirstVersion() throws {
         let v1: [String: Any] = ["version": 1, "keys": ["autohide": ["value": false], "autohide-delay": [String: Any]()]]
         let data = try PropertyListSerialization.data(fromPropertyList: v1, format: .xml, options: 0)

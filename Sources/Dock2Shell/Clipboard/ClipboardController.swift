@@ -2,8 +2,6 @@ import AppKit
 import Dock2Core
 import Dock2System
 
-/// Clipboard history ([clipboard](product/clipboard.md)): the watcher's captures kept in the sealed store,
-/// pruned as they age; putting an entry back, and pasting it into the app in front.
 @MainActor
 final class ClipboardController {
     private let settings: SettingsStore
@@ -18,7 +16,6 @@ final class ClipboardController {
     private var waiting: [String: [String: Data]] = [:]
     /// The store could not be opened when last tried: Settings says the history is not being saved.
     private(set) var isUnsaved = false
-    /// The history changed: search and the view redraw.
     var onChange: (() -> Void)?
     /// "Copied — ⌘V to paste", when the paste cannot be sent.
     var notice: ((String) -> Void)?

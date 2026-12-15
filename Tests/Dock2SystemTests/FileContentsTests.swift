@@ -4,7 +4,6 @@ import Foundation
 import Testing
 import UniformTypeIdentifiers
 
-/// Against files of their own in the temporary directory.
 @Suite struct FileContentsTests {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent("dock2-contents-\(UUID().uuidString)", isDirectory: true)
 
@@ -19,7 +18,6 @@ import UniformTypeIdentifiers
         return url
     }
 
-    /// A 2×1 PNG, drawn here.
     func png() -> Data {
         let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 2, pixelsHigh: 1, bitsPerSample: 8, samplesPerPixel: 4,
                                    hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
@@ -29,7 +27,7 @@ import UniformTypeIdentifiers
     @Test func judgesTextByItsType() throws {
         #expect(FileContents.kind(of: try file("main.swift", Data("let a = 1".utf8))) == .text)
         #expect(FileContents.kind(of: try file("notes.md", Data("# Notes".utf8))) == .text)
-        // Its type alone, unread: not on this Mac, reading it would download it.
+        // Not downloaded: its type alone, since reading it would download it.
         #expect(FileContents.kind(of: try file("cloud.json", Data([0, 1, 2])), local: false) == .text)
     }
 
@@ -99,7 +97,7 @@ import UniformTypeIdentifiers
         #expect(NSImage(pasteboard: pasteboard) != nil)
     }
 
-    /// Against the apps on this Mac: TextEdit opens text wherever macOS runs.
+    /// Against the apps installed: TextEdit opens text wherever macOS runs.
     @MainActor
     @Test func listsOpenWithsAppsDefaultFirstThenByNameEachOnce() throws {
         let text = try file("open.txt", Data("hi".utf8))

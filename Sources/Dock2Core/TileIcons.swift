@@ -25,7 +25,7 @@ public enum TileIconKey: Hashable, Sendable {
     }
 }
 
-/// What a tile wears in place of its own icon ([icons](../../.agents/product/icons.md)).
+/// What a tile wears in place of its own icon.
 public enum TileIcon: Hashable, Sendable {
     /// An Icon Composer icon, compiled: a catalog's path as `[icons]` writes it, and which of its icons — nil
     /// for its only one.
@@ -35,8 +35,7 @@ public enum TileIcon: Hashable, Sendable {
     case app(AppRef)
 }
 
-/// `[icons]`: the icons the user gave tiles, each by the tile it is for
-/// ([icons](../../.agents/product/icons.md#the-file)).
+/// `[icons]`: the icons the user gave tiles, each by the tile it is for.
 public struct TileIcons: Equatable, Sendable {
     public struct Entry: Equatable, Sendable {
         public let key: TileIconKey

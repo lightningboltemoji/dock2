@@ -1,8 +1,6 @@
 import AppKit
 import Dock2Core
 
-/// One of Cairo's pictures on the plate in the user's colour, as a tile wears it ([icons](product/icons.md#cairos-pictures)):
-/// drawn at the pixel size asked for, each of the picture's pixels a whole number of the screen's.
 enum PictureIconImage {
     /// Nil when the plates are missing.
     static func image(_ icon: PictureIcon) -> NSImage? {

@@ -34,7 +34,6 @@ public final class Usage {
     }
 }
 
-/// The learned picks, kept in `picks.json`.
 @MainActor
 @Observable
 public final class PicksStore {

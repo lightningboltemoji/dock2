@@ -29,7 +29,6 @@ final class MenuBuilder: NSObject, NSMenuDelegate {
         return item
     }
 
-    /// An action: its icon, its chord shown as a menu shows one, in red when it is destructive.
     @discardableResult
     func action(_ title: String, icon: NSImage? = nil, chord: Chord? = nil, destructive: Bool = false,
                 _ handler: @escaping () -> Void) -> NSMenuItem {
@@ -43,8 +42,6 @@ final class MenuBuilder: NSObject, NSMenuDelegate {
         return item
     }
 
-    /// A view's actions ([views](product/plugins/views.md)): the first is ↩ and the second ⌘↩ when they are
-    /// the primary ones, unless they have chords of their own.
     func actions(_ actions: [ActionNode], primary: Bool = true, _ run: @escaping (ActionNode) -> Void) {
         for (index, node) in actions.enumerated() {
             let chord = Chord(node.key) ?? (primary ? Chord(index == 0 ? "return" : index == 1 ? "cmd+return" : nil) : nil)
@@ -79,7 +76,6 @@ final class MenuBuilder: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
     }
 
-    /// A row of pills, which takes the keys while it is highlighted.
     func pills(_ pills: MenuPills) {
         row(pills)
     }

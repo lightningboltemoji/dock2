@@ -35,9 +35,9 @@ public indirect enum JSONValue: Codable, Equatable, Sendable {
     }
 }
 
-/// What an XPC message holds ([services](product/plugins/permissions.md#services)): JSON's own values, a whole
-/// number an int64, and `$int`, `$uint`, `$double`, `$data`, `$date` (ms since 1970) and `$uuid` tags where JSON
-/// cannot say which. Back to the plugin, every number is tagged.
+/// What an XPC message holds: JSON's own values, a whole number an int64, and `$int`, `$uint`, `$double`,
+/// `$data`, `$date` (ms since 1970) and `$uuid` tags where JSON cannot say which. Back to the plugin, every
+/// number is tagged.
 public indirect enum XPCValue: Equatable, Sendable {
     case null
     case bool(Bool)

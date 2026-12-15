@@ -1,8 +1,5 @@
 import AppKit
 
-/// What Files' bar and the panel's toasts are made of: an icon and a title over a rounded fill — lit by hover,
-/// a press, a drag held over it, and more while it is the current one — and no bezel. Given a folder, it takes
-/// drops into it, and a drag held over it springs it open.
 @MainActor
 class PillButton: NSView, Hoverable {
     let icon = NSImageView()
@@ -100,7 +97,7 @@ class PillButton: NSView, Hoverable {
         return nil
     }
 
-    /// Black on light glass, white on dark: a tint that darkens or lightens whatever the glass shows.
+    /// A tint that darkens or lightens whatever the glass shows.
     nonisolated static func ink(_ alpha: CGFloat) -> NSColor {
         NSColor(name: nil) { $0.isDark ? NSColor(white: 1, alpha: alpha * 1.4) : NSColor(white: 0, alpha: alpha) }
     }
@@ -110,7 +107,6 @@ class PillButton: NSView, Hoverable {
         needsDisplay = true
     }
 
-    /// For a subclass: the pointer came or went.
     func hoverChanged() {}
 
     // MARK: - Clicks
@@ -134,7 +130,6 @@ class PillButton: NSView, Hoverable {
         clicked(at: point)
     }
 
-    /// A click let go inside it, at `point`.
     func clicked(at point: CGPoint) { onClick?() }
 
     override func accessibilityPerformPress() -> Bool {
@@ -175,7 +170,6 @@ class PillButton: NSView, Hoverable {
         return DropRule.moves(urls, to: folder, allowed: sender.draggingSourceOperationMask) ? .move : .copy
     }
 
-    /// The system's delay and its switch apply, as to a column's folders.
     private func startSpring() {
         spring?.cancel()
         let global = UserDefaults(suiteName: UserDefaults.globalDomain)

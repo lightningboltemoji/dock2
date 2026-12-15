@@ -3,7 +3,6 @@ import Dock2Core
 import Dock2System
 import SwiftUI
 
-/// The one window dock2 leaves on the desktop. While it is open, dock2 is a regular app.
 @MainActor
 final class SettingsWindowController: NSObject, NSWindowDelegate {
     private let model: SettingsModel
@@ -17,7 +16,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         self.actions = actions
     }
 
-    /// Opens the window, at `section` if given, and at Icons with `icon`'s row chosen, its choices open.
     func show(_ section: SettingsView.Section? = nil, icon: TileIconKey? = nil) {
         if let section { navigation.section = section }
         if let icon { navigation.icon = icon }
@@ -55,7 +53,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     }
 }
 
-/// Which section the window shows: opened at one from outside — search's access row opens Permissions.
 @MainActor
 @Observable
 final class SettingsNavigation {

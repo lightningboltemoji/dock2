@@ -1,15 +1,13 @@
 import AppKit
 import Dock2Core
 
-/// Snow Leopard's shelf in the dock's content: beneath the tiles, the floor mirroring the screen above it; over
-/// them, the tiles' own reflections. Both mirrors add what they reflect to the floor, in proportion to the
-/// floor's reflectance. Its numbers were measured off Mac OS X 10.6's Dock and converted to sRGB.
+/// The screen's reflection and the tiles' add to the floor in proportion to its reflectance. The numbers were
+/// measured off Mac OS X 10.6's Dock and converted to sRGB.
 @MainActor
 final class Shelf {
     /// Catches the pointer over the footprint between the icons, as the glass does: the window passes it through
     /// wherever nothing is drawn.
     private let catcher = CALayer()
-    /// The floor's picture, cut to the trapezoid.
     private let floor = CALayer()
     private let tones = CALayer()
     private let outline = CAShapeLayer()
@@ -50,8 +48,7 @@ final class Shelf {
         for layer in [catcher, floor, screen?.layer, border, tiles?.layer] { layer?.removeFromSuperlayer() }
     }
 
-    /// Fits the shelf to `layout`, in a transaction animating with `motion` if it is given. `space` is the
-    /// window's colour space.
+    /// `space` is the window's colour space.
     func update(_ layout: DockLayout, bounds: CGRect, scale: CGFloat, space: CGColorSpace, motion: Motion?) {
         guard let shelf = layout.shelf else { return }
         catcher.frame = layout.platter

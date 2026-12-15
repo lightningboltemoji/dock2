@@ -1,9 +1,8 @@
 import AppKit
 import Dock2Core
 
-/// What is playing ([first-party](product/plugins/first-party.md#now-playing)), read by a helper
-/// `/usr/bin/perl` hosts (`Helpers/now-playing`) and controlled from here. MediaRemote is private: this
-/// file and the helper are the only places that touch it.
+/// What is playing, read by a helper `/usr/bin/perl` hosts (`Helpers/now-playing`) and controlled from here.
+/// MediaRemote is private: this file and the helper are the only places that touch it.
 @MainActor
 public final class NowPlaying {
     public private(set) var info: NowPlayingInfo?

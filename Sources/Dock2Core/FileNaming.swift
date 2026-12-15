@@ -18,7 +18,7 @@ public enum FinderOrder {
     }
 }
 
-/// The names Finder gives copies ([operations](product/files/operations.md)).
+/// The names Finder gives copies.
 public enum CopyNaming {
     /// ⌘D: "name copy.ext", then "name copy 2.ext"; a copy's copy counts on from it.
     public static func duplicate(_ name: String, isFolder: Bool, taken: (String) -> Bool) -> String {
@@ -72,8 +72,7 @@ public enum CopyNaming {
     }
 }
 
-/// A path typed into the field: `~` or `/` first ([files](product/files/README.md#layout)), or a server's
-/// address ([servers](product/files/README.md#servers)).
+/// A path typed into the field: `~` or `/` first, or a server's address.
 public enum PathInput {
     public static func isPath(_ text: String) -> Bool {
         text.hasPrefix("~") || text.hasPrefix("/") || isAddress(text)

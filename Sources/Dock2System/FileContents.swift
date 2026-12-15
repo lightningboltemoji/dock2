@@ -1,8 +1,7 @@
 import AppKit
 import UniformTypeIdentifiers
 
-/// Copy Contents ([operations](product/files/operations.md#the-clipboard)): a file's text, or its picture,
-/// for any app to paste.
+/// Copy Contents: a file's text, or its picture, for any app to paste.
 public enum FileContents {
     public enum Kind: Sendable, Equatable { case text, image }
 
@@ -20,7 +19,6 @@ public enum FileContents {
     /// Past this Files asks first: a file this big on the clipboard is likely a mistake.
     public static let askAbove: Int64 = 10_000_000
 
-    /// What judging a file by its first bytes reads of it.
     static let sniffLength = 8192
     static let imageTypes = Set(CGImageSourceCopyTypeIdentifiers() as? [String] ?? [])
 
@@ -63,7 +61,6 @@ public enum FileContents {
         }
     }
 
-    /// UTF-16 by its byte order mark; otherwise UTF-8, its mark dropped.
     static func decode(_ data: Data) -> String? {
         if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) { return String(data: data, encoding: .utf16) }
         return String(data: data.starts(with: [0xEF, 0xBB, 0xBF]) ? data.dropFirst(3) : data, encoding: .utf8)

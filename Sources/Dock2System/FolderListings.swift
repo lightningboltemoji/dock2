@@ -2,9 +2,8 @@ import Foundation
 
 public typealias FolderListing = Result<[FileEntry], Error>
 
-/// What folders hold, read off the main thread, since listing one takes as long as it has items. What a folder last held stands until a
-/// new read lands, so one read again never shows empty. A read waits briefly, so a small folder is there on the frame that asked. One read
-/// at a time for a folder: changes during it come to one more. A folder forgotten has its read told to stop.
+/// What folders hold, read off the main thread. What a folder last held stands until a new read lands, so one read again never shows
+/// empty.
 @MainActor
 public final class FolderListings {
     private struct Folder {

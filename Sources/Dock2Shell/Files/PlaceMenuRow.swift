@@ -1,8 +1,7 @@
 import AppKit
 
-/// A place in the places' pop-up that ejects — a disk, a server — with ⏏ where an item's key would be, as
-/// Finder's sidebar has it. An item with a view draws nothing of its own, so this draws a menu item: the
-/// selection material when highlighted, the check, the title, at a menu item's measured insets.
+/// A place in the places' pop-up that ejects, with ⏏ where an item's key would be. A menu item with a view
+/// draws nothing of its own, so this draws one: the selection material, the check and the title.
 @MainActor
 final class PlaceMenuRow: NSView {
     private let selection = NSVisualEffectView()
@@ -15,8 +14,7 @@ final class PlaceMenuRow: NSView {
     private var takesKeys = false
 
     static let height: CGFloat = 28
-    /// Measured against the items beside it: a plate's box 29 pt in, a title 58 pt in (a label draws 2 pt inside its
-    /// frame), a key ending 18 pt from the right, a highlight inset 5 pt with a 7 pt radius.
+    /// Measured off the menu's own items. A title stands 58 pt in, and a label draws 2 pt inside its frame.
     private static let plateInset: CGFloat = 29
     private static let titleInset: CGFloat = 56
     private static let trailingInset: CGFloat = 18
@@ -66,7 +64,6 @@ final class PlaceMenuRow: NSView {
 
     override var isFlipped: Bool { true }
 
-    /// The menu highlighted this row, or moved off it; highlighted from the keys, it takes ↩.
     func highlight(_ on: Bool) {
         selection.isHidden = !on
         tint(highlighted: on)

@@ -3,7 +3,6 @@ import Dock2Core
 import Foundation
 import Security
 
-/// Where the clipboard's key lives.
 public protocol KeyStore: Sendable {
     /// The key, made on first use. May block on a Keychain prompt: never call it on the main thread.
     func key() throws -> SymmetricKey
@@ -56,7 +55,6 @@ public struct FileKeyStore: KeyStore {
 }
 
 public enum KeyStores {
-    /// The Keychain inside the bundle; a file outside it, or when `DOCK2_KEY_STORE=file` says so.
     public static func standard(directory: URL) -> KeyStore {
         let inBundle = Bundle.main.bundleIdentifier == Dock2Identity.bundleIdentifier
         if !inBundle || LaunchEnvironment.variables["DOCK2_KEY_STORE"] == "file" {
@@ -66,8 +64,6 @@ public enum KeyStores {
     }
 }
 
-/// The history on disk ([clipboard](product/clipboard.md#where-it-lives)): `index.sealed` holds the entries,
-/// `<id>.sealed` each one's data, every file an AES-GCM box. Writes are atomic and off the main thread.
 public final class ClipboardStore: Sendable {
     public let directory: URL
     private let keys: KeyStore

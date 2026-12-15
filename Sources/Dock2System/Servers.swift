@@ -3,8 +3,8 @@ import Dock2NetFS
 import Foundation
 import NetFS
 
-/// A file server Files shows as one place ([servers](product/files/README.md#servers)): `smb://<host>`, the
-/// shares mounted from it, and who they were mounted as.
+/// A file server Files shows as one place: `smb://<host>`, the shares mounted from it, and who they were mounted
+/// as.
 public struct Server: Equatable, Sendable {
     public var url: URL
     public var name: String
@@ -21,8 +21,7 @@ public struct Server: Equatable, Sendable {
     }
 }
 
-/// What leads to servers and shares ([design](design/files.md#servers)): read from the mount table, cheap
-/// enough for every menu and listing.
+/// What leads to servers and shares: read from the mount table, cheap enough for every menu and listing.
 public enum Servers {
     /// Network's column: the servers the local network announces, and those connected to.
     public static let network = URL(string: "network:")!

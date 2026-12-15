@@ -25,8 +25,8 @@ public protocol PluginHostDelegate: AnyObject {
     func pluginIsShowing(_ id: String) -> Bool
 }
 
-/// The plugin host ([plugins](design/plugins.md#the-host)): an instance per plugin, started at its first event,
-/// and every effect it gives checked against what the user granted, then performed.
+/// The plugin host: an instance per plugin, started at its first event, and every effect it gives checked
+/// against what the user granted, then performed.
 @MainActor
 public final class PluginHost {
     public let store: PluginStore
@@ -48,7 +48,7 @@ public final class PluginHost {
     /// A copy marked concealed is cleared this long after, if nothing was copied since.
     public static let concealedLifetime: TimeInterval = 30
     static let timerLimit = 32
-    /// How long an instance with nothing to do stays loaded ([plugins](product/plugins/README.md#lifecycle)).
+    /// How long an instance with nothing to do stays loaded.
     static let idleAfter: TimeInterval = 180
 
     public init(store: PluginStore, nowPlaying: NowPlaying) {
@@ -254,7 +254,6 @@ public final class PluginHost {
 
     // MARK: - Effects
 
-    /// Granted: declared in the manifest, and not revoked by the user.
     private func may(_ id: String, _ capability: PluginCapability) -> Bool {
         store.grants(id, capability)
     }
@@ -456,7 +455,6 @@ public final class PluginHost {
         return session
     }
 
-    /// The most WebSockets one plugin holds open.
     static let webSocketLimit = 8
     /// Each plugin's open WebSockets, by id: what `webSocketSend` and `webSocketClose` reach.
     private var webSockets: [String: [String: PluginWebSocket]] = [:]
@@ -559,7 +557,6 @@ public final class PluginHost {
 
     /// dock2's limit on how long a command runs, whatever its manifest says.
     static let runLimit: TimeInterval = 60
-    /// The most commands one plugin runs at once.
     static let processLimit = 8
     /// The commands each plugin has running, by request: what `cancelRun` and the time limit stop.
     private var running: [String: [String: RunningCommand]] = [:]
@@ -625,7 +622,6 @@ public final class PluginHost {
 
     // MARK: - Files
 
-    /// The most folders one plugin watches at once.
     static let watchLimit = 8
     /// What each plugin watches, by watch id: what a folder setting changing may take away.
     private(set) var watched: [String: [String: String]] = [:]
@@ -785,7 +781,7 @@ public final class PluginHost {
 
     /// What opening `url` comes to: a web page or a document; with `apps`, a link of a scheme it names, or a file
     /// in an app it names. Never a program: an app, an executable or a script, nor an app that runs what it opens,
-    /// however it is reached ([permissions](product/plugins/permissions.md#never)).
+    /// however it is reached.
     enum Opening: Equatable {
         case url(URL)
         case file(URL, in: URL)

@@ -200,7 +200,6 @@ public struct DockLayout: Sendable, Equatable {
         self.init(metrics: metrics, kinds: Array(repeating: .tile, count: tileCount), screen: screen)
     }
 
-    /// Whether a slot is on the puck.
     public func isSidelined(_ index: Int) -> Bool { index >= rowCount }
 
     /// The top of the glass a slot is on, which its label stands over: the platter's, or the puck's.

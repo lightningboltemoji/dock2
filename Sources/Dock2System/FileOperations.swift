@@ -82,9 +82,8 @@ public final class FileJob: Identifiable {
     }
 }
 
-/// What Files does to files ([operations](product/files/operations.md)): one at a time on a queue of
-/// their own, each with progress and a way to stop it, asking about a name already taken, recorded for undo.
-/// Copies clone on one APFS volume, written under a hidden name until whole.
+/// What Files does to files: one at a time on a queue of their own, each with progress and a way to stop it,
+/// asking about a name already taken, recorded for undo.
 @MainActor
 public final class FileOperations {
     public private(set) var jobs: [FileJob] = []
@@ -92,7 +91,6 @@ public final class FileOperations {
     private var observers: [@MainActor () -> Void] = []
     /// A conflict to put to the user; the answer may come at any time.
     public var ask: ((ConflictQuestion, @escaping @Sendable (ConflictAnswer) -> Void) -> Void)?
-    /// What could not be done, and to which item.
     public var onError: ((FileProblem) -> Void)?
 
     private var undoStack: [FileRecord] = []
@@ -588,7 +586,6 @@ private final class CopyContext: @unchecked Sendable {
     }
 }
 
-/// A value handed between threads under a lock.
 final class Box<Value>: @unchecked Sendable {
     private let lock = NSLock()
     private var stored: Value

@@ -1,6 +1,6 @@
-//! Bitwarden ([first-party](../../.agents/product/plugins/first-party.md#bitwarden)): sign in, then the vault
-//! as a list; every copy concealed. The master password and key are dropped once they have opened the
-//! user key; the session and the opened key are secrets, the latter until the lock timeout.
+//! Bitwarden: sign in, then the vault as a list; every copy concealed. The master password and key are
+//! dropped once they have opened the user key; the session and the opened key are secrets, the latter
+//! until the lock timeout.
 
 pub mod api;
 pub mod crypto;
@@ -119,7 +119,6 @@ impl Bitwarden {
         self.key.is_some() && now_ms() < self.unlocked_until
     }
 
-    /// Signed out, only Sign In; locked, no Lock.
     fn commands(&self) -> Vec<&'static str> {
         match (&self.session, self.is_unlocked()) {
             (None, _) => vec!["sign-in"],
@@ -615,7 +614,6 @@ impl Bitwarden {
                 out.secret_get("load-key", "key");
                 out.storage_get("load-device", "device");
                 out.storage_get("load-vault", "vault");
-                // The lock timeout is watched once a minute.
                 out.timer("lock", 60_000, true);
             }
             Event::Settings { settings } => self.settings = settings,

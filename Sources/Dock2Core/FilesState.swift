@@ -13,8 +13,8 @@ extension URL {
     public func relative(to folder: URL) -> [String]? { FilesState.relative(self, to: folder) }
 }
 
-/// Where Files is ([files](product/files/README.md)): its tabs, each a chain of columns — a folder each, a
-/// selected folder opening the next — and the column the keys are in. Kept while dock2 runs.
+/// Where Files is: its tabs, each a chain of columns — a folder each, a selected folder opening the next —
+/// and the column the keys are in. Kept while dock2 runs.
 public struct FilesState: Equatable, Sendable {
     public struct Column: Equatable, Sendable {
         public var folder: URL

@@ -1,9 +1,9 @@
 import Dispatch
 import Foundation
 
-/// Vnode sources on each file and its folder, from emira's `ConfigWatcher`: an atomic save is a folder event
-/// that ends a watch on the old inode, and an in-place write a file event the folder never sees. `onChange`
-/// may fire several times for one save; coalescing is the caller's.
+/// Vnode sources on each file and its folder: an atomic save is a folder event that ends a watch on the old
+/// inode, and an in-place write a file event the folder never sees. `onChange` may fire several times for one
+/// save; coalescing is the caller's.
 @MainActor
 final class SettingsWatcher {
     private let files: [String]

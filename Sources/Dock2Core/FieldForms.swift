@@ -207,7 +207,6 @@ struct DropSim: FormSim {
             leftFront.place(left.value - leftLead.value, velocity: left.velocity - leftLead.velocity)
             rightFront.place(right.value + rightLead.value, velocity: right.velocity + rightLead.velocity)
         }
-        // Poured, the magnifier rides the body's left end.
         if !isResting { glyphX.to(carried(space: space) - space.band.minX) }
         glyphX.step(dt)
         for i in splashes.indices {
@@ -711,7 +710,6 @@ struct LavaSim: FormSim {
             mid.ride(big, side: side, edge: edge, lead: midLead)
             small.ride(big, side: -side, edge: edge, lead: smallLead)
             if !isResting {
-                // The magnifier rides the body's left end.
                 glyphX.to(carried(space: space) - space.band.midX)
                 glyphY.to(big.y.value)
             } else if edge + midLead.value <= 0 {

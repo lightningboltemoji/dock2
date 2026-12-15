@@ -2,9 +2,8 @@ import AppKit
 import Carbon.HIToolbox
 import Dock2Core
 
-/// A pill of the label's glass at the trailing end of one of the panel's bars that opens into a menu: the capsule growing
-/// away from its bar on the panel's opening spring, nested in the panel's corner and concentric with it, its label giving
-/// way to its rows. While open it takes the keys first (`key`). Actions (`ActionsBubble`) and a scope (`ScopeMenu`) use it.
+/// A pill at the trailing end of one of the panel's bars that opens into a menu. While open, its owner gives it every
+/// key first (`key`).
 @MainActor
 class BarMenu: NSView {
     /// The panel's edge its bar runs along: it opens away from it.
@@ -35,17 +34,15 @@ class BarMenu: NSView {
     static let separatorHeight: CGFloat = 9
     static let minimumWidth: CGFloat = 240
     static var cornerRadius: CGFloat { pillHeight / 2 + inset }
-    /// What grows on, and what draws back on: the panel's own springs (`GrowthMotion`).
     static let opening = SidelineMotion.Spring(response: GrowthMotion.outResponse, damping: GrowthMotion.outDamping)
     static let closing = SidelineMotion.Spring(response: GrowthMotion.inResponse, damping: 1)
 
     let edge: Edge
-    /// What opens and closes it while it has the keys: ⌘K, ⌘P.
+    /// Opens and closes it.
     let chord: Chord
     /// The bar the pill stands on, and the room the open menu keeps within, in this view's coordinates: it spans its
     /// superview.
     var frames: () -> (bar: CGRect, room: CGRect)? = { nil }
-    /// The menu opened or closed: what is behind it recedes while it is open.
     var onOpenChange: ((Bool) -> Void)?
     /// An item chosen, by its place in the entries.
     var onChoose: ((Int) -> Void)?
@@ -54,12 +51,10 @@ class BarMenu: NSView {
 
     private(set) var isOpen = false
     private let pill = BarPill()
-    /// The pill's glass and, open, the menu's: its shadow, its glass, and its rows, cut to the glass as it grows.
     private let bubble = NSView()
     private let bubbleShadow = PanelShadow()
     private let glass = GlassView(recipe: .label(dark: false))
     private let rows = NSView()
-    /// Within the rows, what scrolls a menu taller than its room.
     private let scroll = OverlayScrollView()
     private let list = FlippedList()
     private let cut = CALayer()
@@ -102,7 +97,7 @@ class BarMenu: NSView {
     /// How far in from the bar's trailing end the pill reaches, and the gap before it.
     var reserve: CGFloat { pill.isHidden ? 0 : PanelMetrics.margin + pill.intrinsicContentSize.width + 2 * PanelMetrics.unit }
 
-    /// The pill's title, its icon before it and its key dimmed after it; no title hides it, and closes the menu.
+    /// A nil title hides the pill and closes the menu.
     func setPill(title: String?, key: String, icon: Icon? = nil, role: NSAccessibility.Role = .button) {
         if let title { pill.set(title: title, key: key, icon: icon) }
         pill.setAccessibilityRole(role)
@@ -112,7 +107,7 @@ class BarMenu: NSView {
         needsLayout = true
     }
 
-    /// What the menu lists. Open, it keeps up — a sync, a plugin's update — or closes with nothing left.
+    /// While open, the menu follows, or closes when no item is left.
     func setEntries(_ entries: [Entry]) {
         let selected = selection.flatMap { Self.item(at: $0, in: self.entries)?.id }
         self.entries = entries
@@ -159,7 +154,6 @@ class BarMenu: NSView {
         onOpenChange?(true)
     }
 
-    /// Back into the pill, or there at once without `animated`.
     func close(animated: Bool) {
         guard isOpen else { return }
         isOpen = false
@@ -209,7 +203,6 @@ class BarMenu: NSView {
         selection = nil
     }
 
-    /// At rest: the glass is the pill's capsule, or nothing with no pill.
     private func rest() {
         morph = nil
         bubble.isHidden = pill.isHidden
@@ -221,7 +214,7 @@ class BarMenu: NSView {
                        step: 1, begin: CACurrentMediaTime(), loop: nil))
     }
 
-    /// Reduce Motion's stand-in for the morph: the glass and what it holds fade from one size to the other.
+    /// Reduce Motion's stand-in for the morph.
     private func crossfade() {
         let fade = CATransition()
         fade.type = .fade
@@ -231,8 +224,7 @@ class BarMenu: NSView {
 
     // MARK: - Keys
 
-    /// A key while open: the arrows, ↩, an item's own chord, Esc and its own chord are the menu's; any other closes it
-    /// and goes on, so typing reaches the field.
+    /// A key that isn't the menu's closes it and returns false, so typing reaches the field.
     func key(_ event: NSEvent) -> Bool {
         guard isOpen else { return false }
         let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
@@ -273,7 +265,6 @@ class BarMenu: NSView {
         revealSelection()
     }
 
-    /// The selected row in view, with the menu's inset around it.
     private func revealSelection() {
         guard let row = rowViews.first(where: { $0.index == selection }) else { return }
         list.scrollToVisible(row.frame.insetBy(dx: 0, dy: -Self.inset))
@@ -295,7 +286,6 @@ class BarMenu: NSView {
 
     // MARK: - Rows
 
-    /// The entries as rows, the one selected kept — else the one chosen, else the first.
     private func fill(keeping selected: String?) {
         rowViews.forEach { $0.removeFromSuperview() }
         let items = entries.compactMap { if case .item(let item) = $0 { item } else { nil } }
@@ -320,8 +310,6 @@ class BarMenu: NSView {
         select(kept ?? chosen ?? indices.first)
     }
 
-    /// The pill as the bar leaves it room: centred on the bar's midline, its end on the panel's margin, under the rows'
-    /// trailing ends.
     private var capsule: CGRect {
         guard let bar = frames()?.bar else { return .zero }
         let width = pill.intrinsicContentSize.width
@@ -339,8 +327,6 @@ class BarMenu: NSView {
 
     private var rowsHeight: CGFloat { entries.reduce(0) { $0 + Self.height(of: $1) } }
 
-    /// The open menu, as wide as its widest row and as tall as its rows, up to its room, where it scrolls: nested in the
-    /// panel's corner, concentric with it, wherever the pill it grows from stands.
     private var menuFrame: CGRect {
         guard let (bar, room) = frames() else { return .zero }
         let pill = capsule
@@ -378,7 +364,7 @@ class BarMenu: NSView {
         matchAppearance()
     }
 
-    /// The glass whose appearance it was built for: a new recipe builds the glass again, so only on a change.
+    /// A new recipe builds the glass again, so it's set only on a change.
     private var glassIsDark: Bool?
 
     private func matchAppearance() {
@@ -388,8 +374,6 @@ class BarMenu: NSView {
         glass.recipe = .label(dark: dark)
     }
 
-    /// The menu laid out at its open size, its glass and its cut moving there on the opening spring, from `start`
-    /// or from wherever it is — or there at once.
     private func place(animated: Bool, from start: CGRect? = nil) {
         let open = menuFrame
         bubble.frame = bounds
@@ -435,7 +419,6 @@ class BarMenu: NSView {
 
     // MARK: - Motion
 
-    /// A spring from one rounded rect to another, sampled for the glass, its shadow and the rows' cut alike.
     private struct Morph {
         var from: (frame: CGRect, radius: CGFloat)
         var to: (frame: CGRect, radius: CGFloat)
@@ -457,8 +440,7 @@ class BarMenu: NSView {
         return CACurrentMediaTime() < morph.begin + morph.duration
     }
 
-    /// From `start`, or from where the glass is now, to `target` on `spring`, a frame every 120th of a second
-    /// until it settles.
+    /// From `start`, else from where the glass is now.
     private func keyframes(to target: (frame: CGRect, radius: CGFloat), on spring: SidelineMotion.Spring,
                            from start: (frame: CGRect, radius: CGFloat)? = nil) -> Keyframes<GlassLayer.Shape> {
         let now = CACurrentMediaTime()
@@ -479,7 +461,6 @@ class BarMenu: NSView {
         return Keyframes(values: values, step: step, begin: now, loop: nil)
     }
 
-    /// The glass, its shadow and the rows' cut, along one track.
     private func play(_ frames: Keyframes<GlassLayer.Shape>) {
         glass.play(frames.map { [$0] })
         bubbleShadow.play(frames)
@@ -494,7 +475,7 @@ class BarMenu: NSView {
         frames.play(on: cut, "cornerRadius") { NSNumber(value: Double($0.cornerRadius)) }
     }
 
-    /// A view's opacity, as `fade` takes a layer's: the view's own alpha set, so AppKit keeps it.
+    /// Sets the view's alpha rather than its layer's opacity, so AppKit keeps it.
     private func fade(_ view: NSView, to alpha: CGFloat, over duration: CFTimeInterval, delay: CFTimeInterval = 0) {
         guard let layer = view.layer else { return }
         let from = layer.presentation()?.opacity ?? layer.opacity
@@ -508,7 +489,6 @@ class BarMenu: NSView {
         layer.add(fade, forKey: "fade")
     }
 
-    /// From its presentation's opacity to `opacity`, after `delay`.
     private func fade(_ layer: CALayer, to opacity: Float, over duration: CFTimeInterval, delay: CFTimeInterval = 0) {
         let from = layer.presentation()?.opacity ?? layer.opacity
         layer.opacity = opacity
@@ -523,7 +503,7 @@ class BarMenu: NSView {
 
     // MARK: - The pointer
 
-    /// The pill; while open the menu's rows — the list under them, which scrolls — and anywhere else, to close it.
+    /// While open, anywhere outside the rows is this view's, so a click there closes the menu.
     override func hitTest(_ point: NSPoint) -> NSView? {
         guard !isHidden else { return nil }
         let local = convert(point, from: superview)
@@ -541,7 +521,6 @@ class BarMenu: NSView {
     }
 }
 
-/// The rows' document: its first row at the top.
 @MainActor
 private final class FlippedList: NSView {
     override var isFlipped: Bool { true }
@@ -549,8 +528,6 @@ private final class FlippedList: NSView {
     override func mouseDown(with event: NSEvent) {}
 }
 
-/// The bar's pill, over its capsule of glass: an icon, a title and its key dimmed after it, as a toast's buttons say
-/// theirs; lit under the pointer.
 @MainActor
 private final class BarPill: PillButton {
     private var shown: (title: String, key: String, icon: Icon?)?
@@ -569,15 +546,12 @@ private final class BarPill: PillButton {
     }
 }
 
-/// A row of the menu, by its place among the entries, and what it needs across.
 @MainActor
 private protocol BarMenuEntry: AnyObject {
     var index: Int { get }
     var fittingWidth: CGFloat { get }
 }
 
-/// One of the menu's items: a check if it is among choices, its icon if any has one, its title — red when it cannot be
-/// undone — and its key at the end; a band behind it while selected, which the pointer moves.
 @MainActor
 private final class BarMenuRow: NSView, Hoverable, BarMenuEntry {
     /// The columns before the title, each there when any row needs it, so the titles line up.
@@ -648,7 +622,6 @@ private final class BarMenuRow: NSView, Hoverable, BarMenuEntry {
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    /// What the row asks for: its title and its key side by side, never truncated.
     var fittingWidth: CGFloat {
         let keyWidth = key.stringValue.isEmpty ? 0 : ceil(key.intrinsicContentSize.width) + 24
         return columns.textX + title.unboundedWidth + keyWidth + Columns.padding
@@ -690,8 +663,6 @@ private final class BarMenuRow: NSView, Hoverable, BarMenuEntry {
     }
 }
 
-/// A section's title among the menu's items, as a menu titles one: small, in the secondary label colour, over the
-/// items' icons.
 @MainActor
 private final class BarMenuHeading: NSView, BarMenuEntry {
     let index: Int
@@ -732,7 +703,6 @@ extension NSTextField {
 }
 
 extension NSColor {
-    /// As drawn in `appearance`, for a layer.
     func resolved(for appearance: NSAppearance) -> CGColor {
         var color: CGColor = cgColor
         appearance.performAsCurrentDrawingAppearance { color = cgColor }

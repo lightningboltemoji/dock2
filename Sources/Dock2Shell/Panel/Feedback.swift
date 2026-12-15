@@ -1,12 +1,8 @@
 import AppKit
 import Dock2Core
 
-/// The panel's feedback ([views](product/plugins/views.md#components)), each a capsule of glass of its own: a
-/// toast just above the panel's glass, riding its top edge; a confirmation there, its question beside the buttons
-/// that answer it; and after a dismissal, a brief notice where the field was ("Copied").
 @MainActor
 final class Feedback {
-    /// What a confirmation asks, and the button that goes ahead: red when what it does cannot be undone.
     struct Confirmation {
         var question: String
         var action: String
@@ -41,7 +37,6 @@ final class Feedback {
     /// At `center` in the panel's view, wherever the glass is.
     func notice(_ text: String, at center: CGPoint) {
         cancel()
-        // Long enough to read: a sentence stays longer than "Copied", though not past six seconds.
         show(text, at: anchor.convert(center, from: anchor.superview), for: min(6, max(Self.noticeDuration, Double(text.count) / 18)))
     }
 
@@ -107,9 +102,6 @@ final class Feedback {
     }
 }
 
-/// A capsule of the panel's ground with its pane's glass laid on it, as the grown panel is, over its shadow: a line of text, and the
-/// buttons that answer it when it asks. It drops into place as it fades in, and lifts away as it fades out. Clicks pass through it
-/// unless it has buttons.
 @MainActor
 private final class Toast: NSView {
     static let height: CGFloat = 36
@@ -128,7 +120,6 @@ private final class Toast: NSView {
     private let label = NSTextField(labelWithString: "")
     private var buttons: [ToastButton] = []
     private var isShown = false
-    /// Counts its showings, so a fade out from one cut short does nothing.
     private var showings = 0
 
     init() {
@@ -207,7 +198,6 @@ private final class Toast: NSView {
         // Whole before it is seen: a button places its title in a layout pass of its own.
         layoutSubtreeIfNeeded()
         showings += 1
-        // Already up, it changes in place.
         guard !isShown else { return }
         isShown = true
         isHidden = false
@@ -232,9 +222,8 @@ private final class Toast: NSView {
         CATransaction.commit()
     }
 
-    /// Fades the layer to the opacity just set, from where it is, and moves it `travel` up and back, added to
-    /// wherever it is: never its frame, which reaches the layer only at its next update, so an animated frame
-    /// would set off from where the layer last was. A move that `holds` stays where it ends.
+    /// Fades to the alpha just set. Moves by an additive animation, not the frame, which reaches the layer only at its
+    /// next update, so an animated frame would set off from where the layer last was.
     private func move(opacity duration: CFTimeInterval, travel: (from: CGFloat, to: CGFloat), over moving: CFTimeInterval,
                       _ timing: CAMediaTimingFunction, holds: Bool = false) {
         guard let layer else { return }
@@ -259,8 +248,6 @@ private final class Toast: NSView {
     }
 }
 
-/// A toast's button: the panel's pill, filled — the accent colour for the one ↩ presses, red when that
-/// cannot be undone — its key after its title, dimmed.
 @MainActor
 private final class ToastButton: PillButton {
     enum Role { case cancel, confirm, destroy }

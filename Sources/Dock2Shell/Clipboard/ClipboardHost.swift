@@ -2,9 +2,8 @@ import AppKit
 import Dock2Core
 import Dock2System
 
-/// Clipboard History ([clipboard](product/clipboard.md#finding-it)): every entry as a list with a preview,
-/// newest nearest the field; each one's text, image or files loaded only when it is selected, and where it came
-/// from and when in the preview's status line rather than on its row.
+/// Each entry's text, image or files are loaded only when it is selected, and where it came from and when go in the
+/// preview's status line rather than on its row.
 @MainActor
 final class ClipboardHost: ViewHost {
     private let clipboard: ClipboardController
@@ -14,7 +13,6 @@ final class ClipboardHost: ViewHost {
     /// Typed in the field: the history filters by search's own rule, its text included.
     private var query = Query("")
 
-    /// Quick Look of a copied file, on the stack.
     private let quickLook: (URL) -> Void
     /// Where its deletes were registered, to take them back when it closes.
     private weak var undoManager: UndoManager?
@@ -119,8 +117,6 @@ final class ClipboardHost: ViewHost {
         undoManager?.removeAllActions(withTarget: self)
     }
 
-    /// The selected entry, in full: its text, its image, its files; in the status line, where it came from,
-    /// when, and how much.
     func detail(for item: String) -> DetailNode? {
         guard let entry = clipboard.entry(item) else { return nil }
         let data = clipboard.data(for: item) ?? [:]
@@ -159,7 +155,6 @@ final class ClipboardHost: ViewHost {
         return DetailNode(id: item, body: body.map(Self.literal), image: image, status: status)
     }
 
-    /// The colour as a swatch, for the preview.
     private static func swatch(_ color: NSColor) -> Icon? {
         let image = NSImage(size: NSSize(width: 240, height: 140), flipped: false) { rect in
             color.setFill()

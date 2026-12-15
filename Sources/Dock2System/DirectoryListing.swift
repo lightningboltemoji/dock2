@@ -1,7 +1,6 @@
 import Dock2Core
 import Foundation
 
-/// One item in a folder, with what a row and the preview show.
 public struct FileEntry: Sendable, Equatable, Identifiable {
     public let url: URL
     /// The name Finder shows: an extension the user hid stays hidden.
@@ -17,7 +16,6 @@ public struct FileEntry: Sendable, Equatable, Identifiable {
     public let kind: String?
     /// In iCloud and not on this Mac: opening or copying it downloads it.
     public let isCloudOnly: Bool
-    /// A mounted volume's root.
     public let isVolume: Bool
     /// ⏏ on its row: a disk that comes out, a mounted share, a server connected to.
     public var ejects = false
@@ -66,7 +64,6 @@ public struct FileEntry: Sendable, Equatable, Identifiable {
     }
 }
 
-/// A folder's items in Finder's order ([files](product/files/README.md#layout)).
 public enum DirectoryListing {
     static let keys: [URLResourceKey] = [
         .localizedNameKey, .isDirectoryKey, .isPackageKey, .isHiddenKey, .isSymbolicLinkKey, .fileSizeKey,

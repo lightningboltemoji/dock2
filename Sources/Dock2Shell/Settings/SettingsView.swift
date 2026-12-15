@@ -3,27 +3,22 @@ import Dock2Plugins
 import Dock2System
 import SwiftUI
 
-/// What the Settings window can ask the app to do.
 @MainActor
 struct SettingsActions {
     var quit: () -> Void
     var runFirstLaunch: () -> Void
     var collectLogs: () -> Void
     var clearClipboard: () -> Void
-    /// macOS would ask, or refuse, before dock2 reads the clipboard.
     /// The history's store could not be opened: kept in memory only.
     var clipboardUnsaved: () -> Bool
     var plugins: PluginsModel?
     var picks: PicksStore
     var shortcuts: ShortcutStatus
-    /// Every app's icon as dock2 shows it, and the files `[icons]` names, checked.
     var apps: AppDirectory
     /// The apps with tiles, in the dock's order.
     var dockApps: () -> [AppRef]
 }
 
-/// dock2's Settings: a sidebar of sections ([settings](product/settings.md)), each row a setting that applies
-/// the moment it changes.
 struct SettingsView: View {
     enum Section: String, CaseIterable, Identifiable {
         case general = "General", dock = "Dock", icons = "Icons", search = "Search", clipboard = "Clipboard", files = "Files"
@@ -83,7 +78,6 @@ struct SettingsView: View {
     }
 }
 
-/// What the config file says that Dock2 can't use, above every section, with the file a click away.
 private struct ConfigProblems: View {
     let model: SettingsModel
     let plugins: PluginsModel?
@@ -129,7 +123,6 @@ private struct GeneralSection: View {
     }
 }
 
-/// The summon shortcut: Spotlight's ⌘space taken over, a chord of the user's, or none.
 private struct SummonShortcut: View {
     let model: SettingsModel
     let shortcuts: ShortcutStatus
@@ -163,12 +156,9 @@ private struct SummonShortcut: View {
         }
     }
 
-    /// ⌥⌘Space, until the user records their own.
     private static let defaultChord = KeyChord(keyCode: KeyChord.space, modifiers: KeyChord.command | KeyChord.option)
 }
 
-/// A global shortcut's recorder beside its title, and under the title why it does nothing, or else what the
-/// chord takes from dock2 itself ([keyboard](product/keyboard.md#files)).
 private struct GlobalShortcutRow: View {
     let title: String
     let shortcut: Binding<Shortcut>
@@ -223,7 +213,6 @@ extension ShortcutStatus {
     }
 }
 
-/// Search's sources, the folders it leaves out, and what it has learned ([search](product/search/README.md)).
 private struct SearchSettingsSection: View {
     let model: SettingsModel
     let picks: PicksStore
@@ -312,8 +301,6 @@ private struct SearchSettingsSection: View {
     }
 }
 
-/// Every global shortcut in one tree ([settings](product/settings.md#sections)): dock2's own actions, each
-/// under what it opens, then every command of each plugin.
 private struct ShortcutsSection: View {
     let model: SettingsModel
     let plugins: PluginsModel?
@@ -365,8 +352,6 @@ private struct ShortcutsSection: View {
                        set: { setting.wrappedValue = $0 == .chord(commandSpace) ? .commandSpace : $0 })
     }
 
-    /// One node of the tree: a section its header opens and closes, open until it is closed. A plugin that is
-    /// off says so at the header's end.
     private func node(_ id: String, _ name: String, icon: NSImage?, off: Bool = false, @ViewBuilder rows: () -> some View) -> some View {
         let rows = rows()
         return Section(isExpanded: Binding(get: { !collapsed.contains(id) },
@@ -534,7 +519,6 @@ private struct FilesSection: View {
     }
 }
 
-/// Folders, each with Remove, and Add a Folder….
 private struct FolderList: View {
     @Binding var folders: [String]
 
@@ -557,7 +541,6 @@ private struct FolderList: View {
     }
 }
 
-/// What macOS lets dock2 do, each with what it is for and the way to its pane ([permissions](product/system/permissions.md)).
 private struct PermissionsSection: View {
     let model: SettingsModel
     @State private var fullDisk = FileAccess.hasFullDiskAccess
@@ -641,7 +624,6 @@ private struct PermissionsSection: View {
         paste = PromptedPermission.pasteFromOtherApps.answer
     }
 
-    /// Its state, macOS's prompt while a request still brings it up, and its pane.
     @ViewBuilder
     private func prompted(_ permission: PromptedPermission, _ title: String, answer: PromptedPermission.Answer, detail: String) -> some View {
         status(title, granted: answer == .allowed, detail: detail, state: Self.state(answer))
@@ -658,8 +640,7 @@ private struct PermissionsSection: View {
         }
     }
 
-    /// Its state as a connection finds it, followed while it shows; macOS's prompt until it has been asked. Its
-    /// pane has no address of its own, so the way there is said.
+    /// Its pane has no address of its own, so the way there is said.
     @ViewBuilder
     private var localNetworkStatus: some View {
         status("Local Network", granted: localNetwork == .allowed,

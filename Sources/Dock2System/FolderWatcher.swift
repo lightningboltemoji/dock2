@@ -28,7 +28,6 @@ public final class FolderWatcher: @unchecked Sendable {
         FSEventStreamStart(stream)
     }
 
-    /// Hears nothing more.
     public func stop() {
         guard let stream else { return }
         self.stream = nil

@@ -1,8 +1,7 @@
 import AppKit
 import Dock2Core
 
-/// In a tile's label's place while the panel shows what the tile opened (Files, over Finder's): a small capsule
-/// of the label's glass carrying a chevron, in the label's ink, pointing up at it.
+/// Stands in a tile's label's place while the panel shows what the tile opened.
 @MainActor
 final class CaretView: NSView {
     /// Room around the capsule for its rim.
@@ -38,8 +37,6 @@ final class CaretView: NSView {
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
-    /// Over a tile centred at `centerX`, where its label would be on a platter whose top is `platterTop`,
-    /// fading in when `animated`.
     func show(centerX: CGFloat, platterTop: CGFloat, dark: Bool, animated: Bool) {
         let centerY = platterTop + LabelMetrics.liftAbovePlatter + LabelMetrics.height / 2
         let body = CGRect(x: (centerX - Self.size.width / 2).rounded(), y: (centerY - Self.size.height / 2).rounded(),

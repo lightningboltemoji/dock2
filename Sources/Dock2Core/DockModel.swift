@@ -1,6 +1,5 @@
 import Foundation
 
-/// What a tile stands for.
 public enum TileKind: Hashable, Sendable {
     /// The Files tile, always first: dock2's own, no app's. It opens Files, and Finder with ⌥.
     case files
@@ -10,7 +9,6 @@ public enum TileKind: Hashable, Sendable {
     /// A minimised window, by the number dock2 gave the system Dock's item for it.
     case window(Int)
 
-    /// The app behind the tile, if it is one.
     public var app: AppRef? {
         switch self {
         case .app(let app): app
@@ -36,7 +34,7 @@ public enum DockSlot: Hashable, Sendable {
     }
 }
 
-/// Which tiles the dock shows, in what order ([dock](../../.agents/product/dock.md#tiles)).
+/// Which tiles the dock shows, in what order.
 public enum DockModel {
     /// `running` is in the order the apps started, and those not pinned follow the pinned ones with no
     /// separator, as on the system Dock; `windows`, the minimised windows, in the order they were minimised.

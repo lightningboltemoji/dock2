@@ -7,7 +7,7 @@ private func app(_ id: String) -> AppRef { AppRef(bundleIdentifier: id, path: "/
 private let screen = CGRect(x: 0, y: 0, width: 1800, height: 1169)
 
 @Suite struct SidelinePackingTests {
-    /// The design's table at tile size 128: rows × columns, the icons' size and the empty cells.
+    /// Each count at tile size 128: rows × columns, the icons' size and the empty cells.
     @Test(arguments: [
         (1, 1, 1, 63.0), (2, 2, 1, 63), (3, 3, 1, 43), (4, 2, 2, 63), (5, 3, 2, 43), (6, 3, 2, 43),
         (7, 4, 2, 32), (8, 4, 2, 32), (9, 3, 3, 43), (10, 5, 2, 25), (11, 4, 3, 32), (12, 4, 3, 32),
@@ -195,7 +195,6 @@ private func puckBadgeClearance(_ layout: DockLayout) -> Double {
     }.min() ?? .infinity
 }
 
-/// How close the platter's own badges come to its outline at a tile size.
 private func platterBadgeClearance(_ tile: Double) -> Double {
     let layout = DockLayout(metrics: DockMetrics(tileSize: tile), kinds: [.tile, .tile], screen: screen)
     return layout.slots.flatMap { slot in
@@ -219,7 +218,7 @@ private func clearance(_ badge: CGRect, _ frame: CGRect, _ radius: Double) -> Do
 }
 
 @Suite struct FittingTests {
-    /// The system Dock on this 1800 × 1169 screen at tile size 128, apps launched until it shrank: Finder's slot's
+    /// The system Dock on an 1800 × 1169 screen at tile size 128, apps launched until it shrank: Finder's slot's
     /// x and width with that many tiles, the last of them the Trash behind the separator. It keeps its first slot
     /// a slot less 6pt from the screen's edge.
     @Test(arguments: [(11, 132.85, 134.0), (12, 119.398, 125.398), (13, 111.282, 117.282), (14, 104.152, 110.152),
@@ -269,7 +268,6 @@ private func clearance(_ badge: CGRect, _ frame: CGRect, _ radius: Double) -> Do
         #expect(puck.frame.maxX <= screen.maxX - layout.metrics.screenMargin + 1e-9)
     }
 
-    /// A dock that fits stays as asked, centred.
     @Test func aDockThatFitsIsLeftAlone() {
         let layout = DockLayout(metrics: DockMetrics(tileSize: 128), kinds: Array(repeating: .tile, count: 4), sidelined: 2, screen: screen)
         #expect(layout.metrics.tileSize == 128 && layout.platter.midX == screen.midX)
@@ -295,7 +293,6 @@ private func clearance(_ badge: CGRect, _ frame: CGRect, _ radius: Double) -> Do
         #expect(DockModel.sideline([app("zoom"), .finder], running: [app("zoom"), .finder]) == [app("zoom"), .finder])
     }
 
-    /// An app is pinned, sidelined or neither.
     @Test func choicesAreExclusive() {
         var choices = DockChoices(pinned: pinned, sidelined: [])
         choices.sideline(app("zoom"))

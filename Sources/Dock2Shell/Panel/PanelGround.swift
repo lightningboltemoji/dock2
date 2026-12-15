@@ -1,13 +1,10 @@
 import AppKit
 import Dock2Core
 
-/// What the panel's pane lies on once it grows (`PanelMetrics.layering`): the window's own material, solid and faintly
-/// tinted by the wallpaper — shaded in the light appearance, so the pane stands above it there as it does in dark —
-/// in the body's shape, under a hairline rim, the system's border under Increase Contrast.
 @MainActor
 final class PanelGround: NSView {
     private let material = PanelGround.material()
-    /// The body's shape, and how solid the ground is: AppKit owns the view's own opacity.
+    /// Carries the ground's solidity too, since AppKit owns the view's own opacity.
     private let shape = CALayer()
     private let rim = CALayer()
     private let shade = CALayer()
@@ -57,7 +54,7 @@ final class PanelGround: NSView {
         shade.backgroundColor = Self.shade(dark: dark)
     }
 
-    /// The ground's material: the window's own, behind the window. Anything showing the ground draws it so.
+    /// Anything showing the ground draws it with this.
     static func material() -> NSVisualEffectView {
         let material = NSVisualEffectView()
         material.material = .windowBackground
@@ -66,13 +63,10 @@ final class PanelGround: NSView {
         return material
     }
 
-    /// Over the material, in the light appearance: there it is white, and a selection needs a ground beneath the pane
-    /// to be let down to.
     static func shade(dark: Bool) -> CGColor? {
         dark ? nil : NSColor(white: 0, alpha: 0.13).cgColor
     }
 
-    /// In the body's shapes through `track`, as solid as `solidity` says.
     func play(_ track: Keyframes<GlassLayer.Shape>, solidity: Keyframes<Double>) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -87,12 +81,10 @@ final class PanelGround: NSView {
         CATransaction.commit()
     }
 
-    /// Solid, in `shape`, at once.
     func set(_ shape: GlassLayer.Shape) {
         play(Keyframes(values: [shape], step: 1, begin: CACurrentMediaTime()), solidity: Keyframes(values: [1], step: 1, begin: CACurrentMediaTime()))
     }
 
-    /// Gone, until it plays again.
     func clear() {
         stopPlaying()
         CATransaction.begin()

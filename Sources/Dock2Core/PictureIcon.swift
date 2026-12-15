@@ -1,7 +1,6 @@
 import Foundation
 
-/// One of Cairo's pictures on a colour, as a tile wears it in place of its own icon
-/// ([icons](../../.agents/product/icons.md#cairos-pictures)).
+/// One of Cairo's pictures on a colour, as a tile wears it in place of its own icon.
 public struct PictureIcon: Sendable, Hashable {
     public var picture: CairoPicture
     /// The plate behind the picture.

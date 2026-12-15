@@ -1,7 +1,6 @@
 import AppKit
 import Dock2Core
 
-/// The system Dock: its preferences, and its process.
 public enum SystemDock {
     public static let preferences = PreferenceDomain(Suppression.domain)
 
@@ -9,7 +8,6 @@ public enum SystemDock {
         preferences.read(key)
     }
 
-    /// The tile size the Dock is set to.
     public static var tileSize: Double {
         switch read("tilesize") {
         case .real(let size): size

@@ -2,7 +2,7 @@ import AppKit
 import Dock2Core
 import Dock2System
 
-/// Files' geometry on the pane, over its bar: four slots fill its width, three columns and the preview or four columns.
+/// Four slots fill the pane's width: three columns and the preview, or four columns.
 enum FilesLayout {
     static let columnWidth: CGFloat = (PanelMetrics.filesSize.width - 2 * PanelMetrics.paneInset) / 4
     static let previewWidth = columnWidth
@@ -14,11 +14,9 @@ enum FilesLayout {
     static let nameX = iconSize + 6
     /// From a slot's sides to what stands in it, icons and marks on the panel's margin.
     static let contentInset = CGFloat(PanelMetrics.margin - PanelMetrics.paneInset)
-    /// A card on the pane, a shade off it: the banner's.
     static let card = PillButton.ink(0.04)
 }
 
-/// Files above its bar: the columns, the banner over them when there is something to say.
 @MainActor
 final class FilesView: NSView {
     let columns = ColumnsView()
@@ -43,16 +41,12 @@ final class FilesView: NSView {
     }
 }
 
-/// The top of Files ([operations](product/files/operations.md#progress)): a row for each operation still
-/// running after a moment — its title, its progress, a button to cancel it — and a name already taken,
-/// asked about inline: Replace, Keep Both or Skip, for all when more are coming.
 @MainActor
 final class FilesBanner: NSView {
     private var rows: [NSView] = []
     private var question: (ConflictQuestion, @Sendable (ConflictAnswer) -> Void)?
     private var shownJobs: [FileJob] = []
     private var accessAsk: ((FileAccessChoice) -> Void)?
-    /// The jobs as last told: running, or waiting.
     private var jobs: [FileJob] = []
     private var pending: DispatchWorkItem?
     private let forAll = NSButton(checkboxWithTitle: "For all", target: nil, action: nil)
@@ -68,7 +62,6 @@ final class FilesBanner: NSView {
 
     func show(jobs: [FileJob]) {
         self.jobs = jobs
-        // A job shows once it has run for the delay; look again then, at the jobs running by then.
         let due = jobs.filter { Date().timeIntervalSince($0.started) >= Self.delay }
         if due.count < jobs.count, pending == nil {
             let check = DispatchWorkItem { [weak self] in
@@ -95,7 +88,6 @@ final class FilesBanner: NSView {
                              userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue])
     }
 
-    /// The ask for Full Disk Access ([access](product/files/access.md#the-ask)), above everything else.
     func askForAccess(_ reply: @escaping (FileAccessChoice) -> Void) {
         accessAsk = reply
         rebuild()
@@ -274,7 +266,6 @@ final class FilesBanner: NSView {
     }
 }
 
-/// A row of the banner, laid out against its width each time it changes.
 @MainActor
 private final class BannerRow: NSView {
     var arrange: ((CGFloat) -> Void)?

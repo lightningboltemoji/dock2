@@ -1,7 +1,7 @@
 import Foundation
 
-/// The Files source's own signal, after how a name matched ([file search](../../.agents/product/search/files.md#ranking)):
-/// recency, place, depth, and noise sinking below everything.
+/// The Files source's own signal, after how a name matched: recency, place, depth, and noise sinking below
+/// everything.
 public enum FileRanking {
     /// Path components that mark dependency, build and cache trees.
     public static let noise: Set<String> = ["node_modules", ".build", "DerivedData", "Caches", ".git", "Pods", "build", "dist", "target",

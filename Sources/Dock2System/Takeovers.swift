@@ -22,7 +22,7 @@ extension Takeover {
     public func completed(_ original: PlistValue) -> PlistValue { original }
 }
 
-/// Every takeover dock2 holds, through the journal that can give each one back (IMPLEMENTATION.md §4).
+/// Every takeover dock2 holds, through the journal that can give each one back.
 ///
 /// Every call assumes its caller holds the `InstanceLock`: the journal has exactly one owner.
 public final class Takeovers {

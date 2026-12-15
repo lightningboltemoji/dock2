@@ -2,8 +2,8 @@ import Dock2Core
 import Foundation
 import Network
 
-/// Whether macOS lets dock2 reach the local network ([permissions](product/system/permissions.md)). macOS keeps
-/// the switch to itself and answers a Bonjour browse either way; only a connection's path is refused.
+/// Whether macOS lets dock2 reach the local network. macOS keeps the switch to itself and answers a Bonjour
+/// browse either way; only a connection's path is refused.
 @MainActor
 public final class LocalNetwork {
     public enum Access: Sendable, Equatable {

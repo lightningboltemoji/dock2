@@ -7,7 +7,6 @@ import AppKit
 final class MenuPills: NSView {
     private let label: String
     private let titles: [String]
-    /// The pill lit.
     private(set) var selected: Int? { didSet { needsDisplay = true } }
     /// The pill the keys are on: ringed.
     private var focused: Int? { didSet { needsDisplay = true } }

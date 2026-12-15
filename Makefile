@@ -1,5 +1,3 @@
-# dock2 build entry points: the Swift build + test loop, and the app bundle dock2 ships in.
-
 # --- Swift Testing toolchain wiring -----------------------------------------------------------
 # Under a full Xcode or a swift.org toolchain, `swift test` runs Swift Testing out of the box.
 # A CommandLineTools-only install ships Testing.framework + libTestingMacros.dylib but doesn't
@@ -191,7 +189,7 @@ clean:
 
 # --- Version -------------------------------------------------------------------------------------
 # The git tag is the only version authority; nothing in the tree carries a number. `app` stamps it
-# into the bundle's *copy* of the plist, never the source, and `dock2Version` reads it back.
+# into the bundle's *copy* of the plist, never the source, and `Dock2Identity.version` reads it back.
 GIT_DESCRIBE := $(shell git describe --tags --match 'v[0-9]*' --dirty 2>/dev/null)
 VERSION      ?= $(if $(GIT_DESCRIBE),$(patsubst v%,%,$(GIT_DESCRIBE)),0.0.0)
 BUILD        ?= $(shell git rev-list --count HEAD 2>/dev/null || echo 0)

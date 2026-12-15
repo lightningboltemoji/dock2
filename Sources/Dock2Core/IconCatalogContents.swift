@@ -1,7 +1,6 @@
 import Foundation
 
-/// What a compiled asset catalog (`Assets.car`) holds that a tile can wear, as `assetutil --info` lists it
-/// ([icons](../../.agents/product/icons.md#icon-composers-icons)).
+/// What a compiled asset catalog (`Assets.car`) holds that a tile can wear, as `assetutil --info` lists it.
 public struct IconCatalogContents: Equatable, Sendable, Codable {
     /// Its Icon Composer icons — `IconImageStack`s — by name, in the catalog's order.
     public let icons: [String]

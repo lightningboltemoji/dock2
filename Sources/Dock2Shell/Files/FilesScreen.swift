@@ -3,8 +3,6 @@ import Dock2Core
 import Dock2System
 import Quartz
 
-/// Files ([files](product/files/README.md)): the columns over the path bar, at a size of its own. One for
-/// as long as dock2 runs, so it opens where it was.
 @MainActor
 final class FilesScreen: Screen {
     private let files = FilesView()
@@ -36,7 +34,7 @@ final class FilesScreen: Screen {
     private var quickLook: (card: QuickLookCard, following: [URL])?
     private var typedFolder: URL?
 
-    /// ⌘F: a folder and the folders inside it — or, for "Show all", the whole Mac — searched by name.
+    /// ⌘F's search by name, of `scope` and the folders inside it, or with nil the whole Mac.
     private struct Search {
         var scope: URL?
         var text: String
@@ -52,7 +50,6 @@ final class FilesScreen: Screen {
     private var searchDelay: DispatchWorkItem?
     private let fileSearch = FileSearch()
 
-    /// Opening a file, or Open in Finder: dock2 lets go.
     var onDismiss: (() -> Void)?
     /// Files shown again where it was: macOS's sign-in window took dock2's place, and the mount it asked
     /// for is done.
@@ -70,17 +67,14 @@ final class FilesScreen: Screen {
     private static let home = FileManager.default.homeDirectoryForCurrentUser
     private var observations: [SettingsObservation] = []
     private var showsHidden: Bool { settings[Settings.showHiddenFiles] }
-    /// The places' pop-up's, read as Files opens and as volumes come and go: the volumes are asked for each time.
+    /// Read as Files opens and as volumes come and go: `Places.all` asks for the volumes each time.
     private var places = Places.all
-    /// The servers connected to, read with the places.
     private var servers = Servers.connected
     private var volumes: [NSObjectProtocol] = []
-    /// Network's servers, browsed while Files shows Network.
     private let browser = NetworkBrowser()
-    /// Whether macOS lets dock2 onto the local network, followed while Files shows anything on it.
     private let localNetwork = LocalNetwork()
 
-    /// A server's shares, or a share's mount: asked for once, kept until Try Again ([servers](product/files/README.md#servers)).
+    /// A server's shares, or a share's mount: asked for once, kept until Try Again.
     private enum Fetch<Value> {
         case waiting
         case done(Value)
@@ -98,8 +92,7 @@ final class FilesScreen: Screen {
     private var shareListings: [URL: Fetch<ShareListing.Listing>] = [:]
     /// By the share's address, until it is mounted and its columns move to where it was mounted.
     private var mounts: [URL: Fetch<Void>] = [:]
-    /// macOS's sign-in window came forward while a mount waited, dismissing dock2: its window is at the
-    /// Dock's level, above the sign-in's, so it cannot stay up beneath it.
+    /// macOS's sign-in window came forward while a mount waited, dismissing dock2.
     private var steppedAsideForSignIn = false
     private static let signIn = "com.apple.NetAuthAgent"
 
@@ -179,7 +172,6 @@ final class FilesScreen: Screen {
         if let folder { go(to: folder) }
     }
 
-    /// Show in Files, and "Show in Finder" taken over: the items selected in the folder that holds them.
     func reveal(_ urls: [URL]) {
         let urls = urls.map(\.canonical)
         guard let first = urls.first else { return }
@@ -191,13 +183,12 @@ final class FilesScreen: Screen {
         render()
     }
 
-    /// A path typed into search's field: the path bar takes it over.
     func beginPath(_ text: String) {
         pathBar.beginTyping(text)
     }
 
-    /// ⌘F in `scope`; or search's Files section, "Show all", listed as search found it — its exclusions
-    /// and ranking kept — until the query is changed here.
+    /// `found` is search's Files section, for "Show all": listed as search found it, its exclusions and ranking
+    /// kept, until the query is changed here.
     func beginSearch(_ text: String = "", scope: URL?, found: [URL] = []) {
         let results = open(found)
         search = Search(scope: scope?.canonical, text: text, seeded: !found.isEmpty, found: found, results: results,
@@ -267,8 +258,7 @@ final class FilesScreen: Screen {
         return scored.sorted { ($0.kind, -$0.signal, $0.hit.name) < ($1.kind, -$1.signal, $1.hit.name) }.map(\.hit)
     }
 
-    /// ↑ ↓ through the results, ↩ opening the one selected, from the search field. With none selected, ↓
-    /// takes the first and ↑ the last, as a column does.
+    /// With none selected, ↓ takes the first result and ↑ the last, as a column does.
     private func searchCommand(_ selector: Selector) -> Bool {
         guard let search else { return false }
         let urls = search.results.map(\.url)
@@ -300,10 +290,8 @@ final class FilesScreen: Screen {
         files.columns.focus(state.tab.focus)
     }
 
-    /// The ask, in the banner; a locked place's Allow Access… brings it back.
-    /// What opens a locked folder: the ask, before the user answered it; once they chose to be asked about
-    /// each folder, Files and Folders' switch for one macOS refused, and Full Disk Access for other apps'
-    /// data — the choice they made standing either way.
+    /// The ask, before the person answered it. Once they chose to be asked about each folder, Files and Folders'
+    /// switch for one macOS refused, and Full Disk Access for other apps' data, the choice they made standing either way.
     private func allowAccess(to folder: URL) {
         guard settings[Settings.fileAccess] == .folders else { return askForAccess() }
         let root = FileAccess.protectedRoot(of: FileAccess.reached(folder.path, choice: .folders))
@@ -375,7 +363,6 @@ final class FilesScreen: Screen {
     /// Mounts that may show macOS's sign-in window, under way.
     private var signingIn = 0
 
-    /// A mount through macOS's sign-in window done: Files comes back to show it, unless it was cancelled.
     private func signedIn(_ succeeded: Bool) {
         signingIn -= 1
         guard steppedAsideForSignIn, signingIn == 0 else { return }
@@ -480,7 +467,6 @@ final class FilesScreen: Screen {
         render()
     }
 
-    /// Watches exactly the folders shown; a change lists that folder again.
     private func watch(_ folders: Set<URL>) {
         for folder in watches.keys where !folders.contains(folder) { watches[folder] = nil }
         for folder in folders where watches[folder] == nil && folder.isFileURL {
@@ -504,7 +490,6 @@ final class FilesScreen: Screen {
         render()
     }
 
-    /// Selections of items no longer there, after a folder changed.
     private func pruneVanished(in folder: URL) {
         let present = Set(entries(in: folder).map(\.url))
         let gone = state.tabs.flatMap { $0.columns.filter { $0.folder == folder }.flatMap(\.selection) }.filter { !present.contains($0) }
@@ -546,7 +531,6 @@ final class FilesScreen: Screen {
         return true
     }
 
-    /// →, or opening a folder in place: into it, its first item selected.
     private func enter() {
         guard state.enter() else { return }
         let folder = state.tab.folder
@@ -592,7 +576,6 @@ final class FilesScreen: Screen {
         return servers.first { $0.url == server }?.root(of: url.lastPathComponent) ?? Servers.plain(url)
     }
 
-    /// What the keys act on: the results' selection while searching, the column's otherwise.
     private var selection: [URL] { search?.selection ?? state.tab.selection }
 
     private var selectedEntries: [FileEntry] {
@@ -610,7 +593,6 @@ final class FilesScreen: Screen {
         return abbreviate(url.parentFolder)
     }
 
-    /// ↩: a folder opens in place; a file in its app, and dock2 lets go. A folder found by search is gone to.
     private func open(_ entry: FileEntry) {
         if search != nil, entry.isFolder {
             endSearch()
@@ -630,7 +612,7 @@ final class FilesScreen: Screen {
         onDismiss?()
     }
 
-    /// Several opened: the files, each in its app; a folder alone opens in place.
+    /// Among several, only the files open.
     private func open(_ entries: [FileEntry]) {
         if entries.count == 1 { return open(entries[0]) }
         let files = entries.filter { !$0.isFolder }.map(\.url)
@@ -661,8 +643,7 @@ final class FilesScreen: Screen {
         render()
     }
 
-    /// Whether Files may look in `folder` — list it, read what an item in it is — without raising macOS's
-    /// prompt, judged where its links lead: nothing inside a closed folder is looked at, only shown locked.
+    /// Whether Files may look in `folder` without raising macOS's prompt, judged where its links lead.
     private func reachable(_ folder: URL) -> Bool {
         Self.closedWithoutAccess(folder, settings: settings) == nil
     }
@@ -729,7 +710,6 @@ final class FilesScreen: Screen {
         pathBar.tabs.show(tabs, current: state.current, canAdd: state.tabs.count < FilesState.maximumTabs)
     }
 
-    /// ⌘T, or New Tab: at Home, beside the tab showing.
     private func newTab() {
         guard state.newTab(at: Self.home) else { return NSSound.beep() }
         tabChanged()
@@ -766,7 +746,6 @@ final class FilesScreen: Screen {
 
     // MARK: - Quick Look
 
-    /// Space: the selection's first item, or `item`, filling the view.
     private func toggleQuickLook(_ item: URL? = nil) {
         if quickLook != nil {
             closeQuickLook()
@@ -783,8 +762,8 @@ final class FilesScreen: Screen {
         quickLook = (preview, selection)
     }
 
-    /// The card onto what the selection moved to, as Finder's Quick Look follows it; with nothing selected, the folder
-    /// in view. Closed where there is nothing to look at: a server, a share not mounted, a search with nothing selected.
+    /// With nothing selected, the folder in view. Closed where there is nothing to look at: a server, a share not
+    /// mounted, a search with nothing selected.
     private func followQuickLook() {
         guard let quickLook, quickLook.following != selection else { return }
         let item = FilesState.quickLook(quickLook.card.url, from: quickLook.following, to: selection)
@@ -861,7 +840,6 @@ final class FilesScreen: Screen {
         return true
     }
 
-    /// ⌘A ⌘C ⌘V ⌘X ⌘Z ⇧⌘Z and ⌘⌫, as a text field takes them.
     private static let textEditing: [(NSEvent.ModifierFlags, String)] = [
         ([.command], "a"), ([.command], "c"), ([.command], "v"), ([.command], "x"), ([.command], "z"),
         ([.command, .shift], "z"), ([.command], "\u{8}"), ([.command], "\u{7f}"),
@@ -982,7 +960,6 @@ final class FilesScreen: Screen {
         eject(entry)
     }
 
-    /// A row's ⏏, or ⌘K's: a server disconnected; a share, or a disk, ejected.
     private func eject(_ entry: FileEntry) {
         if entry.remote == .server {
             if let server = servers.first(where: { $0.url == entry.url }) { disconnect(server) }
@@ -994,14 +971,13 @@ final class FilesScreen: Screen {
         }
     }
 
-    /// The places pop-up's ⏏.
     private func eject(_ place: Place) {
         if place.kind == .server, let server = servers.first(where: { $0.url == place.url }) { return disconnect(server) }
         guard let entry = DirectoryListing.entry(place.url, closed: linkClosed) else { return }
         eject(entry)
     }
 
-    /// Every share mounted from `server`; its shares listed again, as a guest now.
+    /// Its shares are listed again, as a guest now.
     private func disconnect(_ server: Server) {
         Eject.disconnect(server) { [weak self] share, error in
             guard let self else { return }
@@ -1022,7 +998,7 @@ final class FilesScreen: Screen {
     // MARK: - Servers
 
     /// Network's servers, a server's shares, a share mounting: what their columns list, fetched as they are
-    /// first shown ([servers](product/files/README.md#servers)).
+    /// first shown.
     private func remoteListing(_ folder: URL) -> Result<[FileEntry], Error> {
         localNetwork.watch(settings: settings)
         if folder == Servers.network {
@@ -1149,8 +1125,6 @@ final class FilesScreen: Screen {
         }
     }
 
-    /// A column message's button: Allow Access…, or for the network, Try Again, Connect, Connect As… and
-    /// Local Network's switch.
     private func messageButton(in folder: URL) {
         guard !folder.isFileURL else { return allowAccess(to: folder) }
         let problem = Servers.isServer(folder) ? shareListings[folder]?.problem : mounts[folder]?.problem
@@ -1182,7 +1156,6 @@ final class FilesScreen: Screen {
         }
     }
 
-    /// The name in its row becomes editable; ↩ renames, Esc keeps it.
     private func rename(_ url: URL) {
         guard let column = column(holding: url), state.tab.columns[column].folder.isFileURL else { return }
         files.columns.columns[safe: column]?.edit(url) { [weak self] name in
@@ -1203,7 +1176,6 @@ final class FilesScreen: Screen {
         }
     }
 
-    /// ⌘K: what can be done to the selection, or to the folder, beside it.
     private func showActions() {
         let builder = actions(for: selectedEntries, in: state.tab.folder, newFolderIn: destination)
         let anchor = files.columns.anchor(for: state.tab.focus, selection: state.tab.selection.first)
@@ -1282,7 +1254,6 @@ final class FilesScreen: Screen {
         return builder
     }
 
-    /// In Network's column and a server's: opening, ejecting, and the server's Connect As… and Disconnect.
     private func networkActions(for targets: [FileEntry], in folder: URL) -> MenuBuilder {
         let builder = MenuBuilder()
         menu = builder
@@ -1301,8 +1272,7 @@ final class FilesScreen: Screen {
         return builder
     }
 
-    /// A file's text, or its picture, read off the main thread. Past `FileContents.askAbove` it asks first:
-    /// that much is likely a mistake.
+    /// Past `FileContents.askAbove` it asks first: that much is likely a mistake.
     private func copyContents(_ entry: FileEntry, as kind: FileContents.Kind) {
         let url = entry.url
         let copy = { [weak self] in
@@ -1370,7 +1340,7 @@ final class FilesScreen: Screen {
     private func remedy(_ problem: FileProblem) {
         switch problem.remedy {
         case .allowAccess:
-            // The pane, and a watch for the grant landing — the choice the user made at the ask stands.
+            // The choice the person made at the ask stands.
             NSWorkspace.shared.open(FileAccess.fullDiskAccessPane)
             FileAccess.awaitFullDiskAccess { [weak self] in
                 self?.listings.refreshAll()
@@ -1429,7 +1399,6 @@ final class FilesScreen: Screen {
         return segments
     }
 
-    /// "Home" for home, a volume's name for its root, a server's or a share's, otherwise the folder's name.
     static func title(_ folder: URL) -> String {
         if !folder.isFileURL { return Servers.isShare(folder) ? folder.lastPathComponent : Servers.name(of: folder) }
         if folder.path == home.path { return "Home" }
@@ -1454,8 +1423,7 @@ final class FilesScreen: Screen {
         var errorDescription: String? { "Dock2 can't see in here." }
     }
 
-    /// A place macOS would ask about, when dock2 has neither Full Disk Access nor the user's leave to ask:
-    /// shown locked rather than raising a prompt by looking.
+    /// A place macOS would ask about, when dock2 has neither Full Disk Access nor the person's leave to ask.
     static func closedWithoutAccess(_ folder: URL, settings: SettingsStore) -> Error? {
         FileAccess.isClosedReached(folder, choice: settings[Settings.fileAccess]) ? ClosedForAccess() : nil
     }

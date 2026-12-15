@@ -28,7 +28,7 @@ The Dock's platter and label are Liquid Glass, rendered by the window server fro
 Tahoe lacks some of the private names dock2 uses (`dock2 debug audit` lists them), among them `sourceSublayerDefinesBounds`, the rims' halo, and `glassBackground`'s luma caps, in-filter highlight, ring shadow and blur fill. Every recipe was fitted on macOS 27.
 
 - Without `sourceSublayerDefinesBounds`, a backdrop covers its whole frame (the stage) and catches the mouse across the screen. So there `GlassLayer` keeps the backdrop's bounds to the shapes (`keepsExtent`), over the whole way of a motion until it ends. It branches on the key, not the version. The hit area is then a rectangle round the shapes, so a rounded corner or the gap to the puck takes a click.
-- Without its luma cap, the dark platter takes white behind it to 199 of 255, where macOS 27 gives 179.
+- Without its luma cap, the dark platter takes white behind it to 199 of 255 in a VM, where macOS 27 in a VM gives 179.
 
 ## The shelf
 

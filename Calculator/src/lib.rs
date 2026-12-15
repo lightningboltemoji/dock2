@@ -1,5 +1,3 @@
-//! dock2's calculator: fend behind the C ABI in `include/dockcalc.h`, driven by `Sources/Dock2Calc`.
-
 use std::ffi::{CStr, CString, c_char};
 use std::ptr;
 use std::thread;

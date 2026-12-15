@@ -35,7 +35,6 @@ final class Recorder: PluginHostDelegate {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent("dock2-plugins-\(UUID().uuidString)", isDirectory: true)
     let id = "zip.tanner.dock2.test-guest"
 
-    /// The config file, in the test's own folder.
     var config: SettingsFile {
         SettingsFile(url: directory.appendingPathComponent("config.toml"), lastGood: nil, lock: directory.appendingPathComponent("config.lock"),
                      state: directory.appendingPathComponent("state.json"))
@@ -198,7 +197,6 @@ final class Recorder: PluginHostDelegate {
         #expect(ask.text(name: "Test Guest").contains("Runs /bin/zsh with any arguments — it can do anything you can\n    Test Guest says: “Runs anything.”\n    Off until you switch it on in Settings → Plugins."))
     }
 
-    /// A first-party plugin asks the first time it is switched on here, and only then.
     @Test func aFirstPartyPluginAsksTheFirstTimeItIsSwitchedOn() throws {
         let host = PluginHost(store: store(), nowPlaying: NowPlaying(helpers: nil))
         #expect(host.store.asksBeforeSwitchingOn(id) && host.store.agreed(id) == nil)
@@ -211,7 +209,6 @@ final class Recorder: PluginHostDelegate {
         #expect(!host.store.asksBeforeSwitchingOn(id))
     }
 
-    /// Stopping ends everything held, timers too.
     @Test func stoppingEndsEverythingHeld() {
         let recorder = Recorder(), host = host(recorder)
         host.perform([.timer(id: "tick", ms: 100, repeats: true), .subscribe(event: "nowPlaying")], from: id, answering: .command(id: "c"))

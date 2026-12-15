@@ -2,7 +2,6 @@ import Darwin
 import Dock2Core
 import Foundation
 
-/// Why the control socket could not be dialed or served.
 public enum ControlSocketError: Error, CustomStringConvertible, Equatable {
     /// Nothing listening: dock2 is not running, or runs from elsewhere with another socket.
     case unreachable(String)
@@ -223,7 +222,6 @@ public enum ControlClient {
         }
     }
 
-    /// Something answers at `path`.
     static func isListening(at path: String) -> Bool {
         guard let fd = try? connect(path, timeout: 0.5) else { return false }
         close(fd)

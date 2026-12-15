@@ -1,19 +1,15 @@
 import AppKit
 import Dock2Core
 
-/// What a view offers in its bar, at the field's trailing end ([views](product/plugins/views.md#the-bar)).
 enum ViewActions {
-    /// A form's submit: a click, or ⌘↩.
     case submit(String, run: () -> Void)
-    /// The selection's actions, then the view's own, as ⌘K lists them; `perform` runs one on its item.
+    /// `perform` runs an action on its item.
     case menu(ActionSet, perform: (ActionNode, String?) -> Void)
 }
 
-/// The bar's one control: "Actions ⌘K" at the field's trailing end, opening up into the actions' menu, or a form's submit.
 @MainActor
 final class ActionsBubble: BarMenu {
     private var offers: ViewActions?
-    /// Each entry's action and the item it runs on, by its place among the entries.
     private var targets: [Int: (ActionNode, String?)] = [:]
 
     init() {
@@ -44,7 +40,6 @@ final class ActionsBubble: BarMenu {
         }
     }
 
-    /// The item's actions, then the view's: the first two primary — ↩ and ⌘↩ — unless they have chords of their own.
     private func entries(for set: ActionSet) -> [Entry] {
         var entries: [Entry] = []
         targets = [:]

@@ -1,5 +1,3 @@
-/// What a global shortcut does ([keyboard](product/keyboard.md#global)): one of dock2's own actions, or any
-/// command a plugin declares.
 public enum ShortcutAction: Hashable, Sendable {
     case summon
     case clipboardHistory

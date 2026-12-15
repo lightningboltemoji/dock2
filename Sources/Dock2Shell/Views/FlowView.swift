@@ -1,7 +1,6 @@
 import AppKit
 import Dock2Core
 
-/// What draws a list's items: rows, or pills in a flow.
 @MainActor
 protocol ItemsView: NSView {
     var onClick: ((String) -> Void)? { get set }
@@ -14,9 +13,7 @@ protocol ItemsView: NSView {
 
 extension RowsView: ItemsView {}
 
-/// A list's items as pills under their sections' titles ([views](product/plugins/views.md#flow)), placed by
-/// `FlowLayout` on the margins rows keep: each a quiet capsule, the selected one let down to the ground as a row's band
-/// is. One canvas draws what is in sight, so a flow of thousands costs what shows.
+/// One canvas draws what is in sight, so a flow of thousands costs what shows.
 @MainActor
 final class FlowView: NSView, ItemsView {
     var onClick: ((String) -> Void)?
@@ -27,12 +24,10 @@ final class FlowView: NSView, ItemsView {
 
     private let scroll = OverlayScrollView()
     private let document = FlowDocument()
-    /// Under the canvas, behind the selected pill.
     private let well = GroundInset()
     private let canvas = FlowCanvas()
     private(set) var rows: [RowModel] = []
     private(set) var selection: String?
-    /// A selection the owner chose, to bring to the middle once laid out, as `RowsView`'s.
     private var centring: String?
     private var announced: String?
 
@@ -116,8 +111,6 @@ final class FlowView: NSView, ItemsView {
         CATransaction.commit()
     }
 
-    /// Keeps the selected pill in view, with its section's title when it is on the first line; or brings it to the
-    /// middle while `centring`.
     private func reveal() {
         guard let index = rows.firstIndex(where: { $0.id == selection }), canvas.frames.indices.contains(index) else {
             centring = nil
@@ -154,13 +147,11 @@ private final class FlowDocument: NSView {
     override var isFlipped: Bool { true }
 }
 
-/// Every title and pill in sight, drawn in one pass.
 private final class FlowCanvas: NSView {
     var rows: [RowModel] = []
     var frames: [CGRect] = []
     var metrics = PanelMetrics.Row.regular
     var selection: String?
-    /// Each pill's icon, asked for as it first comes into sight.
     var icons: [String: NSImage?] = [:]
     var onClick: ((Int, Int) -> Void)?
 
@@ -172,7 +163,6 @@ private final class FlowCanvas: NSView {
 
     override var isFlipped: Bool { true }
 
-    /// What a pill takes across: its title, its icon before it, and its padding.
     static func width(of row: RowModel) -> CGFloat {
         let text = widths[row.title] ?? {
             let width = (row.title as NSString).size(withAttributes: [.font: font]).width.rounded(.up)
@@ -193,7 +183,6 @@ private final class FlowCanvas: NSView {
         }
     }
 
-    /// As a section's title over rows: 12 pt semibold, in the line under the gap that keeps it with what it heads.
     private func drawTitle(_ row: RowModel, in frame: CGRect) {
         let text = NSAttributedString(string: row.title, attributes: [
             .font: NSFont.systemFont(ofSize: PanelMetrics.headingFont, weight: .semibold), .foregroundColor: NSColor.secondaryLabelColor,
@@ -237,7 +226,6 @@ private final class FlowCanvas: NSView {
                   options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
     }
 
-    /// Its icon fitted to the pill's square, a template in the secondary label colour, as a row's marks are.
     private func icon(for row: RowModel) -> NSImage? {
         if let icon = icons[row.id] { return icon }
         let image = row.icon?().map { image in

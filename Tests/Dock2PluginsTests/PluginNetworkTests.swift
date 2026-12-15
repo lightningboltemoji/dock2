@@ -192,7 +192,6 @@ final class LoopbackServer: @unchecked Sendable {
         #expect(events.filter { if case .webSocketClosed = $0 { true } else { false } }.count == 1)
     }
 
-    /// The host opens only a secure WebSocket, and only to a host the plugin names.
     @Test func aWebSocketIsSecureAndToAHostItNames() async throws {
         let recorder = Recorder(), host = TestHost.make(recorder, in: directory)
         host.perform([.webSocketOpen(id: "a", url: "ws://example.com/", headers: [:], protocols: []),

@@ -2,8 +2,8 @@ import Dock2Core
 import DockWasm
 import Foundation
 
-/// The engine ([plugins](product/plugins/runtime.md#the-engine)): wasmtime behind dockwasm's C ABI, plugins compiled
-/// to native code in MAP_JIT memory — what the hardened runtime allows under `allow-jit`. One per process.
+/// wasmtime behind dockwasm's C ABI, plugins compiled to native code in MAP_JIT memory — what the hardened
+/// runtime allows under `allow-jit`. One per process.
 public final class PluginEngine: @unchecked Sendable {
     let raw: OpaquePointer
 
@@ -63,7 +63,6 @@ public final class PluginEngine: @unchecked Sendable {
         return Module(raw)
     }
 
-    /// How a call ended.
     public enum Outcome: Equatable, Sendable {
         case effects(Data)
         /// The budget ran out and the call was stopped.

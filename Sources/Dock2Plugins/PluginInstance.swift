@@ -3,9 +3,9 @@ import Dock2Core
 import Dock2System
 import Foundation
 
-/// One plugin running ([runtime](product/plugins/runtime.md)): one event at a time on its own queue, each
-/// within its budget. A failed call discards the instance for a fresh one at the next event; five in a
-/// minute switch the plugin off. Stopped — off, or idle as the host judges it — it hears `stopped` and goes.
+/// One plugin running: one event at a time on its own queue, each within its budget. A failed call discards
+/// the instance for a fresh one at the next event; five in a minute switch the plugin off. Stopped — off, or
+/// idle as the host judges it — it hears `stopped` and goes.
 public final class PluginInstance: @unchecked Sendable {
     public let plugin: InstalledPlugin
     private let engine: PluginEngine

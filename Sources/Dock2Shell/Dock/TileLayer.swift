@@ -2,8 +2,6 @@ import AppKit
 import Dock2Core
 import QuartzCore
 
-/// One tile's icon: drawn at its tile size, shaded while pressed, hopping while its app launches, with a
-/// progress bar across its foot while Files copies, and its app's badge.
 final class TileLayer: CALayer {
     private let shade = CALayer()
     private let shadeMask = CALayer()

@@ -1,8 +1,6 @@
 import AppKit
 import Dock2Core
 
-/// Where a screen sits on the panel's pane: the pane's frame and corners, holding the screen's view and drawing
-/// nothing of its own.
 @MainActor
 final class ScreenSlot: NSView {
     private(set) weak var held: NSView?
@@ -22,7 +20,6 @@ final class ScreenSlot: NSView {
         held?.frame = bounds
     }
 
-    /// Holds `view` in place of what it held, filling it.
     func hold(_ view: NSView) {
         if held !== view { held?.removeFromSuperview() }
         held = view

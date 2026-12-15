@@ -1,7 +1,7 @@
 import CoreGraphics
 
-/// A list laid out as `flow` ([views](../../.agents/product/plugins/views.md#flow)): each section's title on a line of
-/// its own, its items after it as pills side by side, read like words, a line ending where the next would not fit.
+/// A list laid out as `flow`: each section's title on a line of its own, its items after it as pills side by
+/// side, read like words, a line ending where the next would not fit.
 public enum FlowLayout {
     public enum Piece: Equatable, Sendable {
         case title

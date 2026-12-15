@@ -3,9 +3,8 @@ import Dock2Core
 import Dock2Plugins
 import SwiftUI
 
-/// The plugin store as Settings sees it ([settings](product/settings.md#sections)): every choice applied to
-/// the running plugin at once — switched off, it stops; a setting changed, it hears. The store is
-/// observable, so what `dock2 plugin` changes shows here too.
+/// Every choice applies to the running plugin at once. The store is observable, so what `dock2 plugin` changes
+/// shows here too.
 @MainActor
 @Observable
 final class PluginsModel {
@@ -54,7 +53,6 @@ final class PluginsModel {
         if on { host.startTiles() } else { host.stop(id) }
     }
 
-    /// Revoked, what the capability holds open ends at once.
     func setGranted(_ id: String, _ capability: PluginCapability, _ on: Bool) {
         host.setGranted(id, capability, on)
     }
@@ -78,7 +76,7 @@ final class PluginsModel {
         host.store.tileOn(id, tile)
     }
 
-    /// A command's global shortcut. The plugin never hears of it, so changing it restarts nothing.
+    /// The plugin never hears of its shortcuts, so changing one restarts nothing.
     func shortcut(_ id: String, _ command: String) -> KeyChord? {
         choices(id)?.shortcuts[command]
     }
@@ -95,7 +93,6 @@ final class PluginsModel {
         host.setSetting(id, key, value)
     }
 
-    /// Install from a folder: the sheet shows what it would reach first.
     func install() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
@@ -180,8 +177,6 @@ private struct CapabilityLabel: View {
     }
 }
 
-/// What installing a plugin, or switching a first-party one on, asks: the plugin, then a switch for each
-/// capability; an update shows what is new, and the rest as it was.
 private struct PluginAskSheet: View {
     @State var ask: PluginAsk
     let cancel: () -> Void
@@ -244,7 +239,6 @@ private struct PluginAskSheet: View {
         return min(640, 230 + 76 * CGFloat(max(rows, 1)))
     }
 
-    /// Where it came from.
     private var from: String {
         switch ask.purpose {
         case .switchOn: "Comes with Dock2"
@@ -254,7 +248,6 @@ private struct PluginAskSheet: View {
 }
 
 private extension PluginOrigin {
-    /// Where it came from, as its row says.
     var describe: String {
         switch self {
         case .firstParty: "Comes with Dock2"
@@ -322,7 +315,6 @@ private struct PluginSection: View {
     }
 }
 
-/// One of a plugin's settings, drawn by its kind.
 private struct PluginSettingRow: View {
     /// A whole number as plugins parse one: "5", not "5.0".
     static func text(of number: Double?) -> String {

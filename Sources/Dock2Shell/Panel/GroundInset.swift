@@ -1,8 +1,6 @@
 import AppKit
 
-/// A selection let down through the pane's glass to the ground beneath it: the ground's own material, in corners of
-/// its own, edged as the pane's edge is from the other side (`GlassRecipe.inset`). Where it marks the keys among
-/// lists, it goes a little past the ground.
+/// A selection let down through the pane's glass to the ground beneath it.
 @MainActor
 final class GroundInset: NSView {
     var cornerRadius: CGFloat = 12 {
@@ -14,10 +12,8 @@ final class GroundInset: NSView {
         didSet { if isFocused != oldValue { needsDisplay = true } }
     }
 
-    /// The ground and its edge, clipped to the corners.
     private let well = NSView()
     private let material = PanelGround.material()
-    /// The ground's own shade, and how far past the ground it goes.
     private let shade = CALayer()
     private let past = CALayer()
     private let edge = GlassLayer(recipe: .inset(dark: true))
@@ -56,8 +52,7 @@ final class GroundInset: NSView {
         }
     }
 
-    /// Plays how solid it is through `keyframes`, as the ground it is let down to comes and goes, and leaves it at
-    /// the last. The well's opacity is AppKit's, so it is set as the view's alpha and only animated on its layer.
+    /// The well's opacity is AppKit's, so it is set as the view's alpha and only animated on its layer.
     func playSolidity(_ keyframes: Keyframes<Double>) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)

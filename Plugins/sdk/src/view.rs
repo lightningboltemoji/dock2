@@ -1,11 +1,11 @@
-//! Views, as dock2 draws them ([views](../../../.agents/product/plugins/views.md)): the same JSON as
-//! `Sources/Dock2Core/ViewNode.swift`. A plugin describes; dock2 renders.
+//! Views, as dock2 draws them: the same JSON as `Sources/Dock2Core/ViewNode.swift`, the contract
+//! spec/plugins.md describes. A plugin describes; dock2 renders.
 
 use serde::{Deserialize, Serialize};
 
-/// An image ([icons](../../../.agents/product/plugins/packaging.md#icons)): you choose what it is, dock2 how it
-/// is drawn. Among apps' icons a symbol stands white on a square in its tint, else the manifest's, and a picture
-/// fills one: give it square and edge to edge. A command or result without one wears the plugin's.
+/// An image: you choose what it is, dock2 how it is drawn. Among apps' icons a symbol stands white on a square in
+/// its tint, else the manifest's, and a picture fills one: give it square and edge to edge. A command or result
+/// without one wears the plugin's.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Icon {
     #[serde(flatten)]

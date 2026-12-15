@@ -1,8 +1,7 @@
 import Dock2TOML
 import Foundation
 
-/// A setting: where it is kept, and its value until one is written. Most live in the config file, which a
-/// person may keep in a dotfiles repo and share between Macs; a few describe this Mac and stay on it.
+/// A setting: where it is kept, and its value until one is written.
 public struct SettingKey<Value: Equatable & Sendable>: Sendable {
     /// Its identity: the dotted key it is written under, or its name in this Mac's state.
     public let name: String
@@ -41,13 +40,11 @@ public struct SettingKey<Value: Equatable & Sendable>: Sendable {
         self.storage = .machine(encode: { $0.rawValue }, decode: { Value(rawValue: $0) })
     }
 
-    /// Whether it is kept on this Mac rather than in the shared file.
     public var isMachine: Bool {
         if case .machine = storage { return true }
         return false
     }
 
-    /// The keys of the config file it is written under.
     public var paths: [[String]] {
         guard case .file(let parts) = storage else { return [] }
         return parts.map(\.path)
@@ -72,14 +69,12 @@ struct SettingPart<Value: Sendable>: Sendable {
     }
 }
 
-/// Every setting dock2 has ([settings](../../.agents/product/settings.md)). The config file's tables follow
-/// the Settings window's sections; `Settings.all` lists them in order.
+/// Every setting dock2 has. The config file's tables follow the Settings window's sections; `Settings.all`
+/// lists them in order.
 public enum Settings {
     // MARK: General
-    /// The first-launch sequence has been completed — on any Mac that reads this file.
     public static let onboarded = SettingKey(["general", "onboarded"], false, .toggle,
                                              help: "The first launch is done; a Mac reading this file skips it.")
-    /// Applied at every launch: dock2 is a login item exactly while this is on.
     public static let openAtLogin = SettingKey(["general", "open-at-login"], false, .toggle,
                                                help: "Dock2 opens when you log in. Applied at every launch, both ways.")
     /// ⌘space is offered at the first launch, never assumed.
@@ -93,10 +88,8 @@ public enum Settings {
                                             help: "How large the tiles are.")
     public static let autohide = SettingKey(["dock", "autohide"], false, .toggle,
                                             help: "The dock hides until the pointer reaches the screen's edge.")
-    /// Seconds at the screen's edge before the dock slides in.
     public static let revealDelay = SettingKey(["dock", "reveal-delay"], DockMotion.revealDelay, .number(atLeast: 0, unit: "seconds"),
                                                help: "How long the pointer rests at the edge before the dock slides in.")
-    /// Seconds after the pointer leaves before the dock slides out.
     public static let hideDelay = SettingKey(["dock", "hide-delay"], DockMotion.hideDelay, .number(atLeast: 0, unit: "seconds"),
                                              help: "How long after the pointer leaves the dock slides out.")
     /// A multiplier on the slide's duration: the system Dock's `autohide-time-modifier`.
@@ -111,31 +104,24 @@ public enum Settings {
                                           help: "An app's tile bounces while it opens.")
     public static let showRunning = SettingKey(["dock", "show-running-apps"], true, .toggle,
                                                help: "Running apps that are not pinned have tiles too.")
-    /// A minimised window goes into its app's tile rather than a tile of its own: the system Dock's
-    /// `minimize-to-application`, which dock2 holds off in the hidden Dock while it runs.
+    /// The system Dock's `minimize-to-application`, which dock2 holds off in the hidden Dock while it runs.
     public static let minimizeToApp = SettingKey(["dock", "minimize-into-app-icon"], false, .toggle,
                                                  help: "A minimised window goes into its app's tile rather than a tile of its own.")
     public static let pinned = SettingKey(["dock", "pinned"], [AppRef](), .apps,
                                           help: "The apps kept in the dock, left to right. An app not installed on this Mac is skipped.")
-    /// Apps that run without being wanted, on the sideline's puck while they run, in this order.
     public static let sidelined = SettingKey(["dock", "sidelined"], [AppRef](), .apps,
                                              help: "Apps that run without being wanted: off to the side, on a small puck of their own while they run.")
 
     // MARK: Search
-    /// What the search field is while nothing is typed ([panel](../../.agents/product/panel.md#the-fields-form)).
     public static let fieldForm = SettingKey(["search", "field-form"], FieldForm.drop, .word,
                                              help: "What the search field is while nothing is typed.")
-    /// Search's built-in sources the user switched off, by their sections' titles; a plugin's results are
-    /// switched in Plugins.
+    /// A plugin's results are switched in Plugins, not here.
     public static let searchSourcesOff = SettingKey(["search", "sources-off"], [String](), .strings,
                                                     help: "Search's own sections switched off, by title.")
-    /// Folders whose files rank with the home folders', first ([file search](product/search/files.md#ranking)).
     public static let searchFirst = SettingKey(["search", "first-folders"], [String](), .paths,
                                                help: "Folders whose files rank first, with the home folders'.")
-    /// Folders whose files search leaves out, by path.
     public static let searchExcluded = SettingKey(["search", "excluded-folders"], [String](), .paths,
                                                   help: "Folders whose files search leaves out.")
-    /// The plugins' sections in search, by id; one not named follows, in the order it was installed.
     public static let pluginOrder = SettingKey(["search", "plugin-order"], [String](), .strings,
                                                help: "The plugins' sections in search, by plugin id; one not named follows, in the order it was installed.")
 
@@ -144,38 +130,32 @@ public enum Settings {
                                                     help: "Dock2 keeps what you copy.")
     public static let clipboardRetentionDays = SettingKey(["clipboard", "retention-days"], 30, .integer(atLeast: 1, unit: "days"),
                                                           help: "How long a copy is kept.")
-    /// Apps whose copies are never kept: password managers, and whatever the user adds.
     public static let clipboardIgnored = SettingKey(["clipboard", "ignored-apps"], ClipboardPolicy.ignoredByDefault, .strings,
                                                     help: "Apps whose copies are never kept, by bundle identifier.")
-    /// Opens Clipboard History from anywhere, and closes it again.
     public static let clipboardShortcut = SettingKey(["clipboard", "shortcut"], Shortcut.none, .shortcut(takesSpotlight: false),
                                                      help: "Opens Clipboard History from anywhere, and closes it again.")
-    /// ↩ pastes; off, it copies.
     public static let clipboardPastes = SettingKey(["clipboard", "paste-on-return"], true, .toggle,
                                                    help: "↩ on an entry pastes it; off, it copies it.")
     /// The system's request for Accessibility has been made, at the first paste.
     public static let askedToPaste = SettingKey(machine: "askedToPaste", false)
 
     // MARK: Plugins
-    /// `plugins.json`, where plugin choices were kept before the config file, has been carried into it here.
+    /// The plugin choices in a legacy `plugins.json` have been carried into the config file.
     public static let pluginChoicesImported = SettingKey(machine: "pluginChoicesImported", false)
 
     // MARK: Files
-    /// What the user chose to let dock2 see ([access](../../.agents/product/files/access.md)); macOS's grant
-    /// is per Mac, so the choice is too.
+    /// What the user chose to let dock2 see; macOS's grant is per Mac, so the choice is too.
     public static let fileAccess = SettingKey(machine: "fileAccess", FileAccessChoice.notAsked)
     /// dock2 has reached for the local network, which raises macOS's prompt until it is answered: Settings
     /// reads Local Network only after.
     public static let askedLocalNetwork = SettingKey(machine: "askedLocalNetwork", false)
-    /// Does from anywhere what choosing the Files tile does.
     public static let filesShortcut = SettingKey(["files", "shortcut"], Shortcut.none, .shortcut(takesSpotlight: false),
                                                  help: "Opens Files from anywhere, and closes it again.")
-    /// "Show in Finder" from any app opens Files: the `fileViewer` takeover.
+    /// The `fileViewer` takeover.
     public static let showInFinderTakeover = SettingKey(["files", "show-in-finder-opens-files"], true, .toggle,
                                                         help: "\"Show in Finder\", from any app, opens Files instead.")
     public static let foldersFirst = SettingKey(["files", "folders-first"], false, .toggle,
                                                 help: "Folders sort before files, as Finder's \"Keep folders on top\" does.")
-    /// ⇧⌘. turns it over, in Files and its search.
     public static let showHiddenFiles = SettingKey(["files", "show-hidden"], false, .toggle,
                                                    help: "Hidden files show in Files and its search; ⇧⌘. turns it over.")
     public static let previewColumn = SettingKey(["files", "preview-column"], true, .toggle,

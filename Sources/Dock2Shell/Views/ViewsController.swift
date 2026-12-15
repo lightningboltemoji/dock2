@@ -10,23 +10,21 @@ protocol ScreenBar: NSView {
     var room: CALayer { get }
 }
 
-/// What the panel shows over the search: a view built from a `ViewNode`, or Files.
 @MainActor
 protocol Screen: AnyObject {
     var view: NSView { get }
     /// The panel's width and the height above the field; nil is search's width at the views' maximum.
     var size: CGSize? { get }
-    /// Files' path bar. Without one the field stays, as the filter.
+    /// Without one the field stays, as the filter.
     var bar: (any ScreenBar)? { get }
     /// "Search *title*" in the field; ignored with a bar.
     var title: String? { get }
     /// The field filters this screen; otherwise it dims and the screen's own controls take the keys.
     var usesField: Bool { get }
-    /// The dock's tile it belongs to, which wears the caret while it shows: Files' is Finder's.
+    /// The dock's tile it belongs to, which wears the caret while it shows.
     var tile: TileKind? { get }
     var isLoading: Bool { get }
-    /// What its bar, at the field's trailing end, offers: the actions ⌘K lists, or a form's submit. Nil for
-    /// none — a screen with a bar of its own.
+    /// What the bar at the field's trailing end offers; nil for none.
     var offers: ViewActions? { get }
     /// Its scope, in a bar along the panel's top that ⌘P opens; nil for none.
     var scope: ScopeOffer? { get }
@@ -55,8 +53,6 @@ extension Screen {
     func closed() {}
 }
 
-/// A `ViewNode` from its host, drawn by the component for its kind. An update may change the kind — a sign-in
-/// form becoming the list it opens — and brings the component for the new one, which the stack mounts.
 @MainActor
 final class NodeScreen: Screen {
     let host: ViewHost
@@ -145,9 +141,6 @@ final class NodeScreen: Screen {
     func closed() { host.closed(selected: component.selected) }
 }
 
-/// The panel's stack of screens ([views](product/plugins/views.md#navigation)), each over the search it came
-/// from; Esc pops, and the last pop goes back where the first came from: the search with its query, or —
-/// for a screen opened from nothing, as Files from the Files tile — dismissed.
 @MainActor
 final class ViewsController {
     private struct Entry {
@@ -160,9 +153,7 @@ final class ViewsController {
     private var stack: [Entry] = []
     /// dock2 should let go: an action that opens something.
     var onDismiss: (() -> Void)?
-    /// The field's text to put back when the last screen pops.
     var onPopToSearch: ((String) -> Void)?
-    /// The screen on top changed: the one now showing, or nil for none.
     var onTop: ((Screen?) -> Void)?
 
     init(panel: PanelController) {
@@ -205,7 +196,6 @@ final class ViewsController {
         show(screen)
     }
 
-    /// Back one level; false when there was nothing to pop.
     @discardableResult
     func pop() -> Bool {
         guard let entry = stack.popLast() else { return false }
@@ -225,7 +215,6 @@ final class ViewsController {
         return true
     }
 
-    /// Everything closed, as dock2 lets go.
     func closeAll() {
         while let entry = stack.popLast() { entry.screen.closed() }
         panel.showScreen(nil)
@@ -255,8 +244,6 @@ final class ViewsController {
 
     func filter(_ text: String) { top?.filter(text) }
     func command(_ selector: Selector) -> Bool { top?.command(selector) ?? false }
-    /// ⌘K opens the bar's menu, for a screen that offers one, and ⌘P its scope's, for one that has one; the rest are the
-    /// screen's.
     func keyEquivalent(_ event: NSEvent) -> Bool {
         guard let top else { return false }
         if panel.actions.chord.matches(event), case .menu = top.offers {

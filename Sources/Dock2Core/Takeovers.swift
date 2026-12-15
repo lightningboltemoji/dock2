@@ -39,7 +39,7 @@ public enum TakeoverID: Hashable, Sendable, Comparable, CustomStringConvertible 
 }
 
 /// The user's own state for every takeover dock2 holds, recorded before dock2 changed it: the only record
-/// there is of it (IMPLEMENTATION.md §4).
+/// there is of it.
 public struct TakeoverJournal: Sendable, Equatable {
     public var entries: [TakeoverID: PlistValue]
     /// Entries a newer dock2 wrote, under names this one does not know: kept as they are, for that one to

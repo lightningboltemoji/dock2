@@ -1,7 +1,6 @@
 import Foundation
 
-/// A list as it shows: a flat list's items, or a tree's under the items that are open
-/// ([views](../../.agents/product/plugins/views.md#tree)).
+/// A list as it shows: a flat list's items, or a tree's under the items that are open.
 extension ListNode {
     /// An item where it stands in what shows.
     public struct Row: Equatable, Sendable {

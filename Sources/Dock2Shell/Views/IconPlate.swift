@@ -2,8 +2,6 @@ import AppKit
 import Dock2Core
 import Dock2System
 
-/// Icon Composer's plate for an empty icon, in any colour, at whatever pixel size it is drawn: what the Finder
-/// tile's picture stands on, and every icon dock2 draws among apps' ([visual](product/visual.md#icons-among-apps)).
 enum IconPlate {
     /// An app icon's plate within its image, as NSWorkspace's icons have it.
     static let fraction = 412.0 / 512
@@ -14,7 +12,6 @@ enum IconPlate {
 
     static var isAvailable: Bool { plates != nil }
 
-    /// A symbol on the plate: white, filled where it has a fill, with a layer's shadow.
     static func symbol(_ name: String, color: IconColor, size: Double) -> NSImage? {
         guard isAvailable else { return nil }
         return image(size: size) { side in
@@ -64,8 +61,7 @@ enum IconPlate {
         }
     }
 
-    /// `side` pixels square, the plate centred in it in `color`: black + (white − black) × colour, channel by
-    /// channel in Display P3's encoded values; premultiplied, as the two share their alpha.
+    /// The blend works on premultiplied values, since the two plates share their alpha.
     static func bitmap(side: Int, color: IconColor) -> CGContext? {
         guard let plates, let black = context(side: side), let white = context(side: side),
               let ink = black.data?.assumingMemoryBound(to: UInt8.self), let paper = white.data?.assumingMemoryBound(to: UInt8.self)
@@ -156,8 +152,8 @@ enum IconPlate {
 }
 
 extension NSImage {
-    /// A template in `color`, as an image view tints one: monochrome, a fill's cut-outs left clear, where a
-    /// one-colour palette would paint them too — the clipboard's lines.
+    /// A template in `color`, as an image view tints one: a fill's cut-outs left clear, where a one-colour palette
+    /// would paint them too.
     func tinted(_ color: NSColor) -> NSImage {
         NSImage(size: size, flipped: false) { [self] rect in
             // Painted over, a glyph would take a translucent colour opaque: the layer gives the colour's alpha back.

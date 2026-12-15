@@ -45,7 +45,6 @@ import Testing
         #expect(throws: PluginManifest.Problem.noReason(.secrets)) { try Self.manifest(#"{"secrets": {"reason": "  "}}"#).validate() }
     }
 
-    /// What each scope may not name.
     @Test func eachScopeNamesOnlyWhatItCanReach() throws {
         let refused: [(String, PluginCapability)] = [
             (#"{"network": {"hosts": [], "reason": "r"}}"#, .network),

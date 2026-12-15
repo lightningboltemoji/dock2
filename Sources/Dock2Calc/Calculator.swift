@@ -14,7 +14,7 @@ public struct Calculation: Sendable, Equatable {
     }
 }
 
-/// fend, asked only what reads as a question ([search](../../.agents/product/search/README.md#the-calculator)).
+/// fend, asked only what reads as a question.
 public enum Calculator {
     /// fend's answer, or nil: not a question, no answer, or none within `budget`. Blocks while fend works.
     public static func calculate(_ question: String, budget: TimeInterval, commaDecimals: Bool) -> Calculation? {

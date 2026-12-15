@@ -1,7 +1,7 @@
 import Foundation
 
-/// Who has the keyboard ([interaction](../../.agents/product/interaction.md)): the moves between resting,
-/// revealed and engaged as a pure reducer. The dwell is a timer effect, coming back as `dwellFired`.
+/// Who has the keyboard: the moves between resting, revealed and engaged as a pure reducer. The dwell is a
+/// timer effect, coming back as `dwellFired`.
 public struct Interaction: Equatable, Sendable {
     public enum Phase: Equatable, Sendable {
         /// The dock is on screen or hidden; dock2 does not have the keyboard.

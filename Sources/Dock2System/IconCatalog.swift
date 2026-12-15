@@ -17,7 +17,6 @@ public enum IconCatalog {
         return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
-    /// What it holds, off the main actor.
     public static func read(_ url: URL) async throws(IconFileProblem) -> IconCatalogContents {
         let output = await Task.detached { run(url) }.value
         guard let output else { throw .notCatalog }
@@ -82,7 +81,6 @@ public enum IconShim {
         return url
     }
 
-    /// Removes every shim but those in `keeping`.
     public static func prune(keeping: Set<URL>, in folder: URL = folder) {
         let kept = Set(keeping.map(\.standardizedFileURL.path))
         let shims = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []

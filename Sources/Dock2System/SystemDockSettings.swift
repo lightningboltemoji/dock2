@@ -1,7 +1,7 @@
 import Dock2Core
 import Foundation
 
-/// The system Dock's own settings, for the first launch to copy ([settings](product/settings.md)).
+/// The system Dock's own settings, for the first launch to copy.
 public struct SystemDockSettings: Equatable {
     public var pinned: [AppRef]
     public var tileSize: Double

@@ -32,7 +32,6 @@ struct ResultAction {
     var run: () -> Void = {}
 }
 
-/// What every kind of result can do ([search](product/search/README.md#actions)).
 @MainActor
 struct ResultActions {
     let dock: DockController
@@ -61,8 +60,6 @@ struct ResultActions {
         }
     }
 
-    /// A result's icon, as search and "Show all" draw it: commands' and plugins' on the plate
-    /// ([visual](product/visual.md#icons-among-apps)).
     func icon(for result: SearchResult) -> NSImage? {
         switch result.payload {
         case .app(let app): return apps.entry(app)?.icon

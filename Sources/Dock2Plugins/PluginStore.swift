@@ -14,7 +14,6 @@ public enum PluginOrigin: Sendable, Equatable {
     case installed
 }
 
-/// An installed plugin: its folder, its manifest, and where it came from.
 public struct InstalledPlugin: Sendable, Equatable {
     public let folder: URL
     public let manifest: PluginManifest
@@ -52,9 +51,9 @@ struct LegacyPluginChoices: Codable {
     }
 }
 
-/// The plugins on this Mac ([packaging](product/plugins/packaging.md)): first-party ones from dock2's own
-/// resources, a debug run's from beside its build, the user's from `Plugins/<id>/`. The choices made about each are the config file's, so they
-/// follow the person between Macs; the code, the storage and the secrets stay on this one.
+/// The plugins on this Mac: first-party ones from dock2's own resources, a debug run's from beside its build,
+/// the user's from `Plugins/<id>/`. The choices made about each are the config file's, so they follow the person
+/// between Macs; the code, the storage and the secrets stay on this one.
 @MainActor
 @Observable
 public final class PluginStore {
@@ -235,13 +234,11 @@ public final class PluginStore {
         suspended[id] == nil && choices(id)?.enabled == true
     }
 
-    /// Whether it may use `capability`: declared in its manifest, and not revoked.
     public func grants(_ id: String, _ capability: PluginCapability) -> Bool {
         guard let plugin = plugin(id) else { return false }
         return choices(id)?.grants(capability, in: plugin.manifest) == true
     }
 
-    /// What it holds: what its manifest declares, less what was revoked.
     public func granted(_ id: String) -> [PluginCapability] {
         guard let plugin = plugin(id) else { return [] }
         return choices(id)?.granted(in: plugin.manifest) ?? []
@@ -378,8 +375,7 @@ public final class PluginStore {
         return values
     }
 
-    /// A setting changed: a secure one into the plugin's secrets, never the config file
-    /// ([settings](product/settings.md#plugin-settings)); any other into its choices.
+    /// A setting changed: a secure one into the plugin's secrets, never the config file; any other into its choices.
     public func setSetting(_ id: String, _ key: String, _ value: String) {
         guard plugin(id)?.manifest.settings?.first(where: { $0.id == key })?.kind == .secure else {
             update(id) { $0.settings[key] = value }

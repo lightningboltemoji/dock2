@@ -15,9 +15,8 @@ extension NSEvent.ModifierFlags {
     }
 }
 
-/// Answers the control socket ([control](../../.agents/product/control.md)) by doing what dock2's own keys
-/// and tiles do. `debug` commands — typing, keys, the state of everything shown — only with `debug`, which
-/// only `DOCK2_DEBUG=1` at launch sets. The pointer's are the CLI's, which moves the real one.
+/// Answers the control socket by doing what dock2's own keys and tiles do, and no more. The pointer's commands are
+/// the CLI's, which moves the real pointer.
 @MainActor
 final class ControlRouter {
     let debug: Bool

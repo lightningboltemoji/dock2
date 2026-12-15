@@ -1,14 +1,10 @@
 import AppKit
 import Dock2Core
 
-/// Runs `AutoHide` against the real pointer, whose moves `PointerMonitor` reports, with its timers as
-/// dispatch timers.
 @MainActor
 final class AutoHideDriver {
     private(set) var state: AutoHide
-    /// The dock should slide in (true) or out.
     var onChange: ((_ shown: Bool) -> Void)?
-    /// The frame of the screen the dock is on, and the platter's top above its bottom edge, when shown (`place`).
     private var screen: CGRect?
     private var bandTop: CGFloat = 0
 

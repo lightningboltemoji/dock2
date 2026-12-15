@@ -42,9 +42,7 @@ public struct Place: Equatable, Sendable {
     }
 }
 
-/// The places Files opens at ([files](product/files/README.md#layout)), for its places pop-up and the Finder
-/// tile's menu: Home, its three folders, Applications, iCloud Drive if there is one, each disk, each server
-/// connected to — its shares not places of their own — and Network.
+/// The places Files opens at. A server connected to is one place, its shares not places of their own.
 public enum Places {
     public static var all: [Place] {
         let home = FileManager.default.homeDirectoryForCurrentUser

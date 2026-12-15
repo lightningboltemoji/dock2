@@ -1,22 +1,20 @@
 import AppKit
 import Dock2Core
 
-/// A view's node, drawn: what the views controller routes keys and the field's text to.
 @MainActor
 protocol Component: NSView {
     func show(_ node: ViewNode)
-    /// A list filters by the field; everything else keeps the keyboard in its own controls.
+    /// Whether the field filters it; otherwise the keyboard stays in its own controls.
     var usesField: Bool { get }
     func filter(_ text: String)
     /// A text-system command from the field — ↑ ↓ ↩ — or from the component's own controls; true if handled.
     func command(_ selector: Selector) -> Bool
     /// Chords: ⌘↩, ⌃U ⌃D, the actions' own keys; true if handled. ⌘K is the bar's.
     func keyEquivalent(_ event: NSEvent) -> Bool
-    /// What the bar offers for the view as it is now: its selection's actions and its own, or a form's submit.
+    /// What the bar offers for the view as it is now.
     var offers: ViewActions? { get }
     /// Set by its screen: called when what it offers may have changed — the selection moved.
     var onChange: (() -> Void)? { get set }
-    /// The selected item's id, for a list or a grid.
     var selected: String? { get }
 }
 
@@ -29,9 +27,8 @@ struct Chord: Equatable {
     let key: String
     let modifiers: NSEvent.ModifierFlags
 
-    /// ⌘⌫: what removes an item, offered on its row as a × under the pointer.
     static let remove = Chord("cmd+delete")!
-    /// ⌃U ⌃D: half a page up or down of what a view has to read — a detail, or a list's preview — never of its rows.
+    /// Half a page up or down of a detail or a list's preview, never of a list's rows.
     static let readUp = Chord("ctrl+u")!, readDown = Chord("ctrl+d")!
 
     init?(_ text: String?) {
@@ -51,13 +48,11 @@ struct Chord: Equatable {
         self.modifiers = modifiers
     }
 
-    /// The keys a chord names in words, as their characters.
     private static let named = ["return": "\r", "delete": "\u{7f}"]
 
     /// The key as a menu shows it: a menu draws the character ⌫ types as ⌦, and backspace's as ⌫.
     var menuKey: String { key == "\u{7f}" ? "\u{8}" : key }
 
-    /// As a menu draws the whole chord: "⇧⌘O", "⌘↩".
     var glyphs: String {
         let marks: [(NSEvent.ModifierFlags, String)] = [(.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]
         let key = switch self.key {
@@ -84,9 +79,6 @@ extension ActionNode {
     var removes: Bool { Chord(key) == .remove }
 }
 
-/// A view's actions as its keys reach them: the selected item's, then the view's own. ↩ and ⌘↩ are the
-/// item's first and second — the view's when the item has none — a chord is either's, and ⌘K lists both,
-/// a view's own running with no item.
 @MainActor
 struct ActionSet {
     var item: String?
@@ -112,33 +104,28 @@ struct ActionSet {
 
 // MARK: - List
 
-/// A list: its items as rows from the top, or a tree's, or pills in a `flow`, filtered by the field, the best match
-/// selected; with `preview` the selected item's detail beside it. An item's ⌘⌫ action is also a × on its row.
 @MainActor
 final class ListComponent: NSView, Component {
     private let host: ViewHost
     private let context: ViewContext
     private let rows = RowsView()
     private let flow = FlowView()
-    /// What draws the items as the list is laid out.
     private var drawn: ItemsView { list?.layout == .flow ? flow : rows }
     private let preview = DetailComponent()
-    /// Between the rows and the preview, as between Files' columns.
     private let divider = CALayer()
     private var list: ListNode?
     private var query = Query("")
-    /// The items the query leaves, in their order on screen, and where each stands.
+    /// What the query leaves, in order on screen.
     private var shown: [ListNode.Row] = []
     private var items: [ListNode.Item] { shown.map(\.item) }
     private var selection: String?
-    /// A tree's open items: the user's, after each item's `expanded` as last given; and every item's parent.
+    /// A tree's open items. An item's `expanded` applies only when it changes, so the user's own opening and closing
+    /// survives a redraw.
     private var open: Set<String> = []
     private var givenOpen: [String: Bool] = [:]
     private var parents: [String: String?] = [:]
-    /// The query changed since the last render: the best match takes the selection.
     private var queryChanged = false
-    /// The owner's `selected` as last given, and one given that no item has shown yet: taken once it shows,
-    /// unless the user moves or types first.
+    /// The owner's last `selected`, and one whose item hasn't shown yet.
     private var given: String?, pending: String?
     var onChange: (() -> Void)?
 
@@ -223,7 +210,6 @@ final class ListComponent: NSView, Component {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         divider.isHidden = !split
-        // A divider runs edge to edge across what it divides.
         divider.frame = CGRect(x: listWidth - 0.5, y: 0, width: 0.5, height: bounds.height)
         effectiveAppearance.performAsCurrentDrawingAppearance { divider.backgroundColor = NSColor.separatorColor.cgColor }
         CATransaction.commit()
@@ -264,8 +250,6 @@ final class ListComponent: NSView, Component {
         if models.isEmpty, list.loading != true {
             models = [RowModel(id: "empty", kind: .message, title: list.empty?.title ?? "No results", subtitle: list.empty?.subtitle)]
         }
-        // The owner's choice once its item shows; else a new query selects its best match, and the same list redrawn
-        // keeps the selection, or gives its place on.
         let chosen = pending.flatMap { id in models.contains { $0.id == id && $0.isSelectable } ? id : nil }
         if let chosen {
             selection = chosen
@@ -290,7 +274,7 @@ final class ListComponent: NSView, Component {
         onChange?()
     }
 
-    /// The item the preview last showed: another item's detail opens at its top, the same one redrawn stays where it was read to.
+    /// Another item's detail opens at its top; the same one redrawn stays where it was read to.
     private var previewed: String?
 
     private func showPreview() {
@@ -315,7 +299,6 @@ final class ListComponent: NSView, Component {
         return ancestors
     }
 
-    /// Opens or closes a tree's item; a selection under one that closes comes up to it.
     private func toggle(_ id: String) {
         if open.remove(id) == nil {
             open.insert(id)
@@ -325,8 +308,7 @@ final class ListComponent: NSView, Component {
         render()
     }
 
-    /// → opens the selected item, or goes into it once open; ← closes it, or goes up to its parent. They are the
-    /// tree's while the field is empty, and the field's text's once something is typed.
+    /// ← → are the tree's while the field is empty, and the field's text's once something is typed.
     private func step(into: Bool) -> Bool {
         guard list?.isTree == true, query.isEmpty, let row = selectedRow else { return false }
         switch (into, row.open) {
@@ -338,7 +320,6 @@ final class ListComponent: NSView, Component {
         return true
     }
 
-    /// A row's ×: its item's ⌘⌫, whether or not it is the selected one.
     private func remove(_ id: String) {
         guard let action = items.first(where: { $0.id == id })?.actions?.first(where: \.removes) else { return }
         context.perform(action, item: id, on: host)
@@ -353,7 +334,6 @@ final class ListComponent: NSView, Component {
     }
 
     private func run(index: Int) {
-        // ↩ on an item that opens and has nothing of its own to do opens or closes it.
         if index == 0, let row = selectedRow, row.open != nil, row.item.actions?.isEmpty ?? true { return toggle(row.item.id) }
         let primary = actions.primary
         guard primary.indices.contains(index) else { return }
@@ -404,9 +384,6 @@ final class ListComponent: NSView, Component {
 
 // MARK: - Detail
 
-/// Formatted text, an image above it, metadata beneath, and its status in a line along the foot that stays as
-/// the text scrolls: a view of its own, or a list's preview. As a view, its actions are buttons above the
-/// status — ↩ the first, ⌘↩ the second, ⌘K all of them.
 @MainActor
 final class DetailComponent: NSView, Component {
     private let scroll = OverlayScrollView()
@@ -508,7 +485,6 @@ final class DetailComponent: NSView, Component {
         onChange?()
     }
 
-    /// The body's inline Markdown in the panel's type — emphasis kept — then each metadata row.
     private static func body(_ detail: DetailNode, size: CGFloat) -> NSAttributedString {
         let body = NSMutableAttributedString()
         let base = NSFont.systemFont(ofSize: size)
@@ -580,7 +556,6 @@ final class DetailComponent: NSView, Component {
         super.keyDown(with: event)
     }
 
-    /// The status line's height, its rule along the top.
     static let statusHeight: CGFloat = 30
 
     override func viewDidChangeEffectiveAppearance() {
@@ -591,7 +566,6 @@ final class DetailComponent: NSView, Component {
     override func layout() {
         super.layout()
         var foot: CGFloat = status.isHidden ? 0 : Self.statusHeight
-        // The status starts where the body's text does; its rule, a divider, runs edge to edge.
         let left = text.textContainerInset.width + (text.textContainer?.lineFragmentPadding ?? 0)
         let statusHeight = status.intrinsicContentSize.height
         status.frame = CGRect(x: left - 2, y: ((Self.statusHeight - statusHeight) / 2).rounded(), width: bounds.width - 2 * left, height: statusHeight)
@@ -603,7 +577,6 @@ final class DetailComponent: NSView, Component {
         let fitting = buttons.fittingSize
         buttons.frame = CGRect(x: (bounds.width - fitting.width) / 2, y: foot + 12, width: fitting.width, height: fitting.height)
         foot += buttons.arrangedSubviews.isEmpty ? 0 : 52
-        // Above the buttons: the position, its times either side.
         if !scrubber.isHidden {
             let y = foot + 6
             scrubberLeading.frame = CGRect(x: 20, y: y + 2, width: 48, height: 16)
@@ -628,13 +601,11 @@ final class DetailComponent: NSView, Component {
         text.frame.size.width = scroll.contentSize.width
     }
 
-    /// The image's height as it is drawn — never scaled up — at most 180 pt and under half the height.
     private func shownImageHeight(width: CGFloat) -> CGFloat {
         guard !image.isHidden, let size = image.image?.size, size.width > 0 else { return 0 }
         return min(180, bounds.height * 0.45, size.height, size.height * width / size.width).rounded(.up)
     }
 
-    /// The body's height laid out at `width`, its insets included; nothing for no body.
     private func bodyHeight(width: CGFloat) -> CGFloat {
         guard let body = text.textStorage, body.length > 0 else { return 0 }
         let inset = text.textContainerInset, padding = text.textContainer?.lineFragmentPadding ?? 0
@@ -650,8 +621,7 @@ final class DetailComponent: NSView, Component {
         return true
     }
 
-    /// ⌃U or ⌃D: the body half its height up or down, as far as it goes. True for either, whether it moved or not, so
-    /// neither falls through to another meaning.
+    /// True for ⌃U or ⌃D whether the body moved or not, so neither falls through to another meaning.
     func read(_ event: NSEvent) -> Bool {
         let down: Bool
         if Chord.readDown.matches(event) { down = true } else if Chord.readUp.matches(event) { down = false } else { return false }
@@ -689,8 +659,7 @@ final class DetailComponent: NSView, Component {
 
 // MARK: - Form
 
-/// Fields in a column, Tab between them and ⌘↩ to submit; each with its own validation message. The column is as
-/// tall as its fields and scrolls, so a long form is never squeezed to fit.
+/// The column is as tall as its fields and scrolls, so a long form is never squeezed to fit.
 @MainActor
 final class FormComponent: NSView, Component {
     private let host: ViewHost
@@ -780,7 +749,6 @@ final class FormComponent: NSView, Component {
             if Self.fills(field.kind) { control.widthAnchor.constraint(equalTo: group.widthAnchor).isActive = true }
             controls.append((field, control))
         }
-        // Tab and ⇧Tab walk the fields in order.
         for (current, next) in zip(controls, controls.dropFirst()) { current.control.nextKeyView = next.control }
         controls.last?.control.nextKeyView = controls.first?.control
         needsLayout = true
@@ -788,7 +756,6 @@ final class FormComponent: NSView, Component {
         DispatchQueue.main.async { [weak self] in self?.focusFirst() }
     }
 
-    /// Its submit, in the bar.
     var offers: ViewActions? {
         node.map { node in .submit(node.submit) { [weak self] in self?.submit() } }
     }
@@ -800,7 +767,6 @@ final class FormComponent: NSView, Component {
         window?.makeFirstResponder(first)
     }
 
-    /// What takes the column's width; a choice, a date and a toggle are as wide as they read.
     private static func fills(_ kind: FormNode.Kind) -> Bool {
         switch kind {
         case .text, .secure, .multiline, .folder: true
@@ -815,7 +781,6 @@ final class FormComponent: NSView, Component {
             control.placeholderString = field.placeholder
             return control
         case .date:
-            // ISO 8601's date, as the field's value is written; today when it has none.
             let control = NSDatePicker()
             control.datePickerStyle = .textFieldAndStepper
             control.datePickerElements = .yearMonthDay
@@ -855,7 +820,6 @@ final class FormComponent: NSView, Component {
         return format
     }()
 
-    /// What every field holds now, as the form submits it.
     var values: [String: String] {
         var values: [String: String] = [:]
         for (field, control) in controls {
@@ -908,7 +872,6 @@ final class FormComponent: NSView, Component {
     }
 }
 
-/// A folder's path, typed or chosen: a field and Choose… beside it.
 @MainActor
 final class FolderField: NSView {
     private let text = NSTextField(string: "")
@@ -923,7 +886,6 @@ final class FolderField: NSView {
         choose.bezelStyle = .push
         choose.target = self
         choose.action = #selector(chooseFolder)
-        // The text takes what Choose… leaves.
         text.setContentHuggingPriority(.defaultLow, for: .horizontal)
         choose.setContentHuggingPriority(.required, for: .horizontal)
         let row = NSStackView(views: [text, choose])
@@ -962,8 +924,6 @@ final class FolderField: NSView {
 
 // MARK: - Grid
 
-/// Images in rows, read from the top as a view's list is. The arrows walk them, ↩ runs the selected one's
-/// first action, ⌘↩ its second, ⌘K all of them; it scrolls, with views only for the rows in sight.
 @MainActor
 final class GridComponent: NSView, Component {
     private let host: ViewHost
@@ -977,8 +937,7 @@ final class GridComponent: NSView, Component {
     var onChange: (() -> Void)?
     let usesField = true
     private var query = Query("")
-    /// As a list's: the owner's `selected` as last given, one no item has shown yet, and one just taken, to bring
-    /// to the middle once laid out.
+    /// As a list's; `centring` brings one just taken to the middle once laid out.
     private var given: String?, pending: String?
     private var centring = false
     var selected: String? { items.indices.contains(selection) ? items[selection].id : nil }
@@ -1036,7 +995,6 @@ final class GridComponent: NSView, Component {
     private var columns: Int { max(1, grid?.columns ?? 5) }
     private var cellSize: CGFloat { max(1, (bounds.width - 2 * Self.inset) / CGFloat(columns)) }
 
-    /// A cell's place on the canvas, whose origin is at its top.
     private func frame(of index: Int) -> CGRect {
         CGRect(x: Self.inset + CGFloat(index % columns) * cellSize, y: CGFloat(index / columns) * cellSize + 8, width: cellSize, height: cellSize)
     }
@@ -1058,7 +1016,6 @@ final class GridComponent: NSView, Component {
 
     @objc private func scrolled() { showVisible() }
 
-    /// Cells for the rows in sight, and a row either side; the rest go.
     private func showVisible() {
         guard !items.isEmpty else { return }
         let visible = scroll.contentView.bounds
@@ -1142,12 +1099,10 @@ final class GridComponent: NSView, Component {
     }
 }
 
-/// The grid's canvas: its first row at the top.
 private final class FlippedView: NSView {
     override var isFlipped: Bool { true }
 }
 
-/// One grid item: its image, its title beneath, the selection let down to the ground behind both.
 @MainActor
 private final class GridCell: NSView {
     var onClick: ((Int) -> Void)?

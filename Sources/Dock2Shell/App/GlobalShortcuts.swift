@@ -3,9 +3,6 @@ import Dock2Plugins
 import Dock2System
 import Observation
 
-/// Every global shortcut dock2 registers ([keyboard](product/keyboard.md#global)): the summon shortcut, with
-/// Spotlight's ⌘space taken over for it; Clipboard History's; Files'; and one for any plugin command the user bound.
-/// A chord asked for twice goes to dock2's own action first, then to plugins in the order they are installed.
 @MainActor
 final class GlobalShortcuts {
     private let settings: SettingsStore
@@ -23,8 +20,7 @@ final class GlobalShortcuts {
         self.perform = perform
     }
 
-    /// Registers what the settings ask for, and again as they change. The plugin store's changes come
-    /// through `apply`, which `AppController` calls from its `onChange`.
+    /// The plugin store's changes come through `apply`, which `AppController` calls from its `onChange`.
     func start() {
         applySpotlight()
         apply()
@@ -42,12 +38,10 @@ final class GlobalShortcuts {
     private static let commandSpace = KeyChord(keyCode: KeyChord.space, modifiers: KeyChord.command)
     static let spotlight = TakeoverID.hotKey(HotKeyTable.spotlight)
 
-    /// ⌘space is Spotlight's until dock2 takes it over, which it can only where the hot key table exists.
     static func takesSpotlight(_ settings: SettingsStore) -> Bool {
         settings[Settings.summon] == .commandSpace && HotKeyTable.isAvailable
     }
 
-    /// Takes Spotlight's ⌘space over, or gives it back, as the summon shortcut now asks.
     private func applySpotlight() {
         if Self.takesSpotlight(settings) {
             do {

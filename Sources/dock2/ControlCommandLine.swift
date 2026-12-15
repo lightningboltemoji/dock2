@@ -4,9 +4,9 @@ import Dock2Shell
 import Dock2System
 import Foundation
 
-/// `dock2 <verb>` and `dock2 debug <verb>` ([control](product/control.md)): one request to the running dock2, its answer
-/// printed. `capture`, `record` and `type --every` are put together here from requests a dock2 started with
-/// `DOCK2_DEBUG=1` answers; `audit` asks nothing. Exits 0 done, 1 refused, 2 not a command, 69 no dock2 to ask.
+/// `dock2 <verb>` and `dock2 debug <verb>`: one request to the running dock2, its answer printed. `capture`,
+/// `record` and `type --every` are put together here from requests a dock2 started with `DOCK2_DEBUG=1` answers;
+/// `audit` asks nothing. Exits 0 done, 1 refused, 2 not a command, 69 no dock2 to ask.
 struct ControlCommandLine {
     static let verbs: Set = ["summon", "dismiss", "files", "clipboard", "quit", "status", "debug"]
 

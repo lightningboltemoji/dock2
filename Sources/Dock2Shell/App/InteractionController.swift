@@ -4,8 +4,6 @@ import Dock2Core
 import Dock2Plugins
 import Dock2System
 
-/// Runs `Interaction` against the real system — the dwell, the typing guard, every dismissal — taking the
-/// keyboard by making the stage key and giving it back with `NSApp.deactivate()` (IMPLEMENTATION.md §6).
 @MainActor
 final class InteractionController {
     private var state: Interaction
@@ -165,7 +163,6 @@ final class InteractionController {
         if let clipboardHistory, views?.top === clipboardHistory { popView() } else { showClipboardHistory() }
     }
 
-    /// The Clipboard History on the stack, if one is.
     private var clipboardHistory: NodeScreen? {
         views?.screens.lazy.compactMap { $0 as? NodeScreen }.first { $0.host is ClipboardHost }
     }
@@ -196,7 +193,7 @@ final class InteractionController {
     /// forward before — as Files comes back after macOS's sign-in window — not another app coming forward.
     private var frontWhenTaken: pid_t?
 
-    /// Another app coming forward is a dismissal ([interaction](product/interaction.md#moves)).
+    /// Another app coming forward is a dismissal.
     private func activated(_ app: pid_t?) {
         if app != getpid() { onUserMovedOn?() }
         let inReveal = revealing.map { Date() < $0 } ?? false
@@ -253,9 +250,8 @@ final class InteractionController {
         app.activate(from: .current, options: [])
     }
 
-    /// Files, with `urls` selected, or at `folder`, or searching the Mac for `text`, or where it was: the
-    /// Files tile, Show in Files, "Show in Finder", Files' "Show all". From a query it goes back to the
-    /// search; from nothing, Esc dismisses.
+    /// Files, with `urls` selected, or at `folder`, or searching the Mac for `text`, or where it was. From a query
+    /// it goes back to the search; from nothing, Esc dismisses.
     func showFiles(revealing urls: [URL] = [], at folder: URL? = nil, searching text: String? = nil, found: [URL] = []) {
         guard let files, let views else { return }
         let fromSearch = state.hasKeyboard && (!panel.field.string.isEmpty || views.isActive)
@@ -460,7 +456,6 @@ final class InteractionController {
         dock.showNumbers(numbersBlock == nil && state.hasKeyboard && !menuTracking && modifiers == .command)
     }
 
-    /// Takes the numbers away until `numberBlock` has passed, then looks again.
     private func blockNumbers() {
         numbersBlock?.cancel()
         let end = DispatchWorkItem { [weak self] in

@@ -1,6 +1,6 @@
 import Foundation
 
-/// How a name matched a query, best first ([search](../../.agents/product/search/README.md#the-query)).
+/// How a name matched a query, best first.
 public enum MatchKind: Int, Sendable, Comparable, Codable {
     /// The whole name, spaces ignored.
     case exact

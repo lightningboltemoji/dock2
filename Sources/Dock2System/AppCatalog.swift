@@ -2,9 +2,8 @@ import AppKit
 import CoreServices
 import Dock2Core
 
-/// The apps search answers from ([apps](product/search/apps.md)): the system's application folders and the
-/// user's, scanned off the main thread and watched, plus any app that runs from elsewhere. Exact, unlike the
-/// Spotlight index, which lists every helper inside the system and every app a build leaves behind.
+/// The apps search answers from: the application folders, walked rather than read from the Spotlight index,
+/// which lists every helper inside the system and every app a build leaves behind.
 @MainActor
 public final class AppCatalog {
     public struct App: Sendable, Equatable {
@@ -15,7 +14,6 @@ public final class AppCatalog {
         public let names: [String]
         /// Its build, which an update in place changes, and its pasted icon's date (`version(of:)`).
         public var version: String? = nil
-        /// The link it was found by, if it was.
         public var link: URL? = nil
     }
 
@@ -48,9 +46,7 @@ public final class AppCatalog {
         }
     }
 
-    /// Every `.app` under `roots`, and every one a link there leads to, never descending into a bundle — so no
-    /// helper inside an app — and at most three folders down, for vendors' folders in `/Applications`. Finder is
-    /// added: it lives in CoreServices.
+    /// Three folders down reaches vendors' folders in `/Applications`. Finder lives in CoreServices, under no root.
     nonisolated static func scan(_ roots: [URL]) -> [App] {
         var found: [App] = []
         var seen: Set<AppRef> = []
@@ -91,8 +87,7 @@ public final class AppCatalog {
                    version: version(of: target), link: isLink ? url : nil)
     }
 
-    /// What the app calls itself, localised, as macOS does while it runs (`NSRunningApplication.localizedName`):
-    /// its display name, else its bundle name, else its file's, which is all the system Dock goes by.
+    /// What the app calls itself, as `NSRunningApplication.localizedName` gives it while it runs.
     public nonisolated static func name(of app: URL) -> String {
         let bundle = Bundle(url: app)
         return nameKeys.lazy.compactMap { bundle?.object(forInfoDictionaryKey: $0) as? String }.first { !$0.isEmpty } ?? fileName(of: app)
@@ -113,8 +108,6 @@ public final class AppCatalog {
         return pasted.map { "\(build ?? "") \($0.timeIntervalSince1970)" } ?? build
     }
 
-    /// The system's own record of use (`kMDItemUseCount`, `kMDItemLastUsedDate`), read once per app: the
-    /// apps' last tiebreak.
     public func systemUse(_ app: App) -> (count: Double, last: Date?) {
         if let cached = usage[app.ref] { return cached }
         var value: (Double, Date?) = (0, nil)

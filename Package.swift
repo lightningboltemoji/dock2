@@ -1,25 +1,6 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
-// dock2 — a replacement for the macOS Dock (see .agents/IMPLEMENTATION.md).
-//
-// Module graph (dependencies point strictly upward):
-//
-//   Dock2TOML     pure — the TOML 1.0 grammar and a document edited in place. Knows nothing of dock2.
-//       ▲
-//   Dock2Core     pure — geometry, the models, the journal, settings' schema. (Foundation, CG geometry)
-//       ▲
-//   Dock2System   the Mac without windows — takeovers and the guard, settings' store, apps, the system Dock.
-//                 Dock2NetFS beside it: a module map for NetFS's plugin interface, the shares on a server.
-//       ▲
-//   Dock2Plugins  the plugin host — the engine (DockWasm, a Rust staticlib `make engine` builds), instances.
-//       ▲
-//   Dock2Shell    the windows — the stage, the glass, the dock; the controller that wires it all.
-//       ▲
-//   dock2         executable — the app, `--restore`, and the guard (`--guard <pid>`), all one binary.
-//
-// Beside the line: Dock2Calc, pure — fend's calculator (DockCalc, a Rust staticlib `make calc` builds), a
-// question in and an answer out. Knows nothing of dock2; Dock2Shell asks it.
 let package = Package(
     name: "dock2",
     platforms: [.macOS(.v26)],

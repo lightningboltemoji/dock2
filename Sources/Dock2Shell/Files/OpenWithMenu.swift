@@ -1,11 +1,9 @@
 import AppKit
 import Dock2System
 
-/// Open With's submenu, Files' and search's: the default app, the rest by name, and pills below them that
-/// make the app picked the one to open with from now on — for these files, or for all of their extension.
 @MainActor
 enum OpenWithMenu {
-    /// `picked` is told an app was chosen, before the files open in it. Each app wears the icon dock2 shows it in.
+    /// `picked` is told an app was chosen, before the files open in it.
     static func fill(_ menu: MenuBuilder, for urls: [URL], apps directory: AppDirectory, picked: @escaping () -> Void) {
         let apps = OpenWith.apps(for: urls)
         let scopes = OpenWith.scopes(for: urls)

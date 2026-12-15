@@ -2,8 +2,8 @@ import AppKit
 import ApplicationServices
 import CoreGraphics
 
-/// A permission macOS asks about with a prompt of its own ([permissions](product/system/permissions.md)). Its
-/// prompt is what lists dock2 in its pane in System Settings, where an answer is changed.
+/// A permission macOS asks about with a prompt of its own. Its prompt is what lists dock2 in its pane in System
+/// Settings, where an answer is changed.
 public enum PromptedPermission: Sendable {
     case accessibility, screenRecording, pasteFromOtherApps
 
@@ -59,7 +59,6 @@ public enum PromptedPermission: Sendable {
         }
     }
 
-    /// Its pane in Privacy & Security.
     public var pane: URL {
         let anchor = switch self {
         case .accessibility: "Privacy_Accessibility"

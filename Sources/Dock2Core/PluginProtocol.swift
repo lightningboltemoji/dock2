@@ -1,12 +1,12 @@
 import Foundation
 
-// What travels between dock2 and a plugin ([runtime](product/plugins/runtime.md)): JSON, every message tagged
-// by `type`. The Rust SDK's types (`Plugins/sdk`) are the same shapes from the other side.
+// What travels between dock2 and a plugin (`spec/plugins.md`): JSON, every message tagged by `type`. The Rust
+// SDK's types (`Plugins/sdk`) are the same shapes from the other side.
 
 /// The interface version this dock2 speaks.
 public let pluginAPIVersion = 1
 
-/// `manifest.json` ([packaging](product/plugins/packaging.md)).
+/// `manifest.json`.
 public struct PluginManifest: Codable, Equatable, Sendable {
     public struct Command: Codable, Equatable, Sendable {
         public var id: String
@@ -64,7 +64,7 @@ public struct PluginManifest: Codable, Equatable, Sendable {
     public var author: String?
     public var icon: Icon?
     /// Its colour: what its symbols stand on, and its pictures, where they stand among apps', unless a symbol
-    /// names its own ([packaging](product/plugins/packaging.md#icons)).
+    /// names its own.
     public var tint: Tint?
     public var version: String
     public var api: Int
@@ -494,7 +494,7 @@ public enum PluginEvent: Codable, Equatable, Sendable {
     }
 
     /// Something the user did — not typing, which a plugin hears as it goes, nor a scope chosen, which narrows a view.
-    /// Only an answer to one may open a URL ([permissions](product/plugins/permissions.md#capabilities)).
+    /// Only an answer to one may open a URL.
     public var isAction: Bool {
         switch self {
         case .command, .action, .submit, .tile: true

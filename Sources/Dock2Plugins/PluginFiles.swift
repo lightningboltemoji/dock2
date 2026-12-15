@@ -7,7 +7,6 @@ import Foundation
 enum PluginFiles {
     /// The most one read carries, whatever it asks.
     static let readLimit = 8 << 20
-    /// The most entries one listing carries.
     static let listLimit = 10_000
 
     static func read(_ path: String, offset: Int, length: Int?) throws -> (data: Data, size: Int) {

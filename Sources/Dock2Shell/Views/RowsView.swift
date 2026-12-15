@@ -1,8 +1,7 @@
 import AppKit
 import Dock2Core
 
-/// One row of a list in the panel: a result, a list view's item, a section's title, one that opens the rest
-/// of its section, or a message where there is nothing to show.
+/// `more` is a section's title that opens the rest of its section; `message` stands where there is nothing to show.
 struct RowModel {
     enum Kind { case item, title, more, message }
     var id: String
@@ -13,7 +12,7 @@ struct RowModel {
     var subtitle: String?
     /// A state shown on the right when the row is not selected: "Running".
     var accessory: String?
-    /// Beside it, marks, which are drawn in what the row leaves them: a pinned clip's pin, tags.
+    /// Drawn in whatever room the row leaves them.
     var marks: [ListNode.Accessory] = []
     /// What ↩ does, said on the selected row.
     var primary: String?
@@ -26,13 +25,10 @@ struct RowModel {
     var open: Bool?
 
     var isSelectable: Bool { kind == .item || kind == .more }
-    /// What VoiceOver says of it.
     var spoken: String { [title, subtitle, accessory].compactMap { $0 }.joined(separator: ", ") }
 }
 
-/// Search's results and every list's items, on the panel's grid (`PanelMetrics.Row`), laid on the pane's edge: the
-/// selection let down through the pane to its ground (`GroundInset`); a list beside a preview has compact ones. Search's
-/// read up from the field, a view's down from the top (`fromTop`); the far end scrolls, and only the rows in sight have views.
+/// Search's results read up from the field, and a view's list down from the top (`fromTop`); the far end scrolls.
 @MainActor
 final class RowsView: NSView {
     typealias Metrics = PanelMetrics.Row
@@ -43,7 +39,6 @@ final class RowsView: NSView {
     static let titleLine = 6 * PanelMetrics.unit
     /// Between the field and the first row, and above the last: as far as a band is from the pane's side.
     static let padding = PanelMetrics.padding
-    /// Eight rows, then the far end scrolls.
     static let maximumHeight: CGFloat = 8 * rowHeight
     /// Taller than the rows ever are: a mask this high clips nothing above them.
     static let unbounded: CGFloat = 4000
@@ -52,9 +47,7 @@ final class RowsView: NSView {
     var reach: CGFloat?
     var onClick: ((String) -> Void)?
     var onDoubleClick: ((String) -> Void)?
-    /// A row's × clicked.
     var onRemove: ((String) -> Void)?
-    /// A tree row's chevron clicked.
     var onDisclose: ((String) -> Void)?
     var metrics = Metrics.regular
     /// The first row at the top rather than by the field: set before the first rows are shown.
@@ -71,13 +64,11 @@ final class RowsView: NSView {
     private(set) var rows: [RowModel] = []
     /// Each row's id, made unique where a list repeats one: what keeps a row's view.
     private var keys: [String] = []
-    /// Where each row starts, from the field up, in the document.
     private var offsets: [CGFloat] = []
     private var visible: [String: RowView] = [:]
     private var spare: [RowView] = []
     private(set) var selection: String?
-    /// A selection the owner chose, to scroll to the middle once the rows have a height; one the arrows reach only
-    /// keeps itself in view.
+    /// A selection the owner chose, to bring to the middle once the rows have a height.
     private var centring: String?
     /// How solid the ground beneath is over time, as the panel plays it; nil, solid throughout.
     private var ground: Keyframes<Double>?
@@ -107,7 +98,6 @@ final class RowsView: NSView {
         }
     }
 
-    /// The height the rows ask for, up to the maximum, padding included; 0 for none.
     static func height(of rows: [RowModel]) -> CGFloat {
         guard !rows.isEmpty else { return 0 }
         var total: CGFloat = 0
@@ -118,9 +108,8 @@ final class RowsView: NSView {
         return min(total, maximumHeight) + 2 * padding
     }
 
-    /// Shows `rows` in place of what was shown: a row still in the list moves to its new place, one gone fades
-    /// where it was as a new one fades in (`GrowthMotion`); a row whose way would pass over another's fades in
-    /// at its place instead, as rows are text on clear glass. From no rows, or unseen, they show at once.
+    /// A row still in the list slides to its new place, unless its way would pass over another's: rows are text on
+    /// clear glass, so it fades in there instead, as a new row does.
     func show(_ rows: [RowModel], selection: String?, centred: Bool = false) {
         let changes = !self.rows.isEmpty && !isHiddenOrHasHiddenAncestor
         let was = changes ? visible.mapValues { convert($0.frame, from: document).minY } : [:]
@@ -187,8 +176,7 @@ final class RowsView: NSView {
         }
     }
 
-    /// The ground beneath the rows comes and goes through `keyframes` (`FormDriver`): the selection, let down to it,
-    /// is as solid, whichever row has it and whenever.
+    /// The ground's solidity over time, which the selection, let down to it, matches whichever row has it and whenever.
     func playGround(_ keyframes: Keyframes<Double>) {
         ground = keyframes
         for view in Array(visible.values) + spare { view.playGround(keyframes) }
@@ -231,8 +219,7 @@ final class RowsView: NSView {
         CGRect(x: 0, y: offsets[index], width: bounds.width, height: Self.height(of: rows[index], metrics: metrics))
     }
 
-    /// Views for the rows in sight, and a row's height beyond them each way; `refresh` redraws the ones
-    /// kept, for rows that changed.
+    /// `refresh` redraws the views kept, for rows that changed.
     private func tile(refresh: Bool) {
         let sight = scroll.contentView.bounds.insetBy(dx: 0, dy: -metrics.height)
         var wanted: [String: Int] = [:]
@@ -269,7 +256,6 @@ final class RowsView: NSView {
         spare.append(view)
     }
 
-    /// A row gone from the list fades where it was, then its view is kept for another.
     private func leave(_ view: RowView) {
         view.leave { [weak self, weak view] in
             guard let self, let view else { return }
@@ -287,8 +273,6 @@ final class RowsView: NSView {
         return view
     }
 
-    /// Keeps the selected row in view, with the title it stands directly under, or brings it to the middle while
-    /// `centring`; the far end is what scrolls.
     private func revealSelection() {
         guard let index = rows.firstIndex(where: { $0.id == selection }) else {
             centring = nil
@@ -312,7 +296,7 @@ final class RowsView: NSView {
         document.scrollToVisible(isTitle ? row.union(rowFrame(above)) : row)
     }
 
-    /// Where a row is, in this view's coordinates: for the actions' menu.
+    /// In this view's coordinates.
     func frame(of id: String) -> CGRect? {
         guard let index = rows.firstIndex(where: { $0.id == id }) else { return nil }
         return convert(rowFrame(index), from: document)
@@ -325,14 +309,11 @@ final class RowsView: NSView {
     }
 }
 
-/// The rows' document: Cocoa's own coordinates, so the first row sits at the bottom, by the field; flipped,
-/// it sits at the top.
 private final class RowsDocument: NSView {
     var fromTop = false
     override var isFlipped: Bool { fromTop }
 }
 
-/// A row; under the pointer, a removable one shows its × at the far right, in place of its mark.
 @MainActor
 private final class RowView: NSView, Hoverable {
     private let highlight = GroundInset()
@@ -346,14 +327,12 @@ private final class RowView: NSView, Hoverable {
     /// The ↩ after a title's words, a field of its own so that they keep their place as it comes and goes.
     private let returnMark = NSTextField(labelWithString: "↩")
     private let remove = NSImageView()
-    /// A tree row's: pointing on, turned down while what is under it shows.
     private let chevron = NSImageView()
     private(set) var id = ""
     private var row: RowModel?
     private var isSelected = false
     /// Where the title and subtitle stop, the × aside.
     private var textEnd: CGFloat = 0
-    /// The row's marks, drawn in the room it has for them.
     private var marks: NSImage?
     /// The height its band and its trailing end are centred in.
     private var line: CGFloat = 0
@@ -468,7 +447,6 @@ private final class RowView: NSView, Hoverable {
             icon.image = row.icon?()
             // A tree's row stands in by its depth, after its chevron's column.
             let inset = row.depth.map { CGFloat($0 + 1) * metrics.indent } ?? 0
-            // The box an app's icon is drawn in, its plate filling `plate` of it.
             let box = metrics.iconBox
             icon.frame = CGRect(x: inset + metrics.plateX - (box - metrics.plate) / 2, y: (bounds.height - box) / 2, width: box, height: box)
             // A list without icons starts its text where they would.
@@ -495,7 +473,6 @@ private final class RowView: NSView, Hoverable {
             icon.isHidden = true
             subtitle.isHidden = true
             title.stringValue = row.title
-            // A section's title stands over its rows' icons, at their leading edge.
             title.font = .systemFont(ofSize: PanelMetrics.headingFont, weight: .semibold)
             title.textColor = .secondaryLabelColor
             let height = title.intrinsicContentSize.height
@@ -507,7 +484,6 @@ private final class RowView: NSView, Hoverable {
         setSelected(selected)
     }
 
-    /// A tree row's chevron, in its depth's column; it turns as the row opens or closes.
     private func showChevron(_ row: RowModel, turning: Bool) {
         chevron.isHidden = row.open == nil || row.kind != .item
         guard let open = row.open, let depth = row.depth else { return }
@@ -526,8 +502,7 @@ private final class RowView: NSView, Hoverable {
         }
     }
 
-    /// Draws the row's marks in what its words leave them, and says how far from the row's end the words stop: room
-    /// for the accessory, none in a narrow list without one, and whatever stands there at rest.
+    /// Draws the row's marks in what its words leave them, and returns how far from the row's end the words stop.
     private func reserveEnd(of row: RowModel, left: CGFloat, words: CGFloat) -> CGFloat {
         let width = bounds.width
         accessory.stringValue = row.accessory ?? ""
@@ -546,15 +521,12 @@ private final class RowView: NSView, Hoverable {
         layoutTrailing()
     }
 
-    /// Its selection as solid as the ground beneath, through `keyframes` (`RowsView.playGround`).
     func playGround(_ keyframes: Keyframes<Double>) {
         highlight.playSolidity(keyframes)
     }
 
-    /// The most an accessory's text takes of the row.
     private var accessoryRoom: CGFloat { min(140, bounds.width * 0.3) }
 
-    /// The right end: the accessory's text — on the selected row, what ↩ does — and the marks after it, or the ×.
     private func layoutTrailing() {
         guard let row else { return }
         var text = row.accessory ?? ""
@@ -567,7 +539,6 @@ private final class RowView: NSView, Hoverable {
         remove.isHidden = !removes
         remove.frame = CGRect(x: bounds.width - metrics.trailingX - Self.removeSize, y: (bounds.height - Self.removeSize) / 2,
                               width: Self.removeSize, height: Self.removeSize)
-        // The marks sit at the far right; text, if any, before them.
         let shown = hint || removes ? nil : marks
         accessoryIcon.image = shown
         accessoryIcon.isHidden = shown == nil
@@ -593,7 +564,6 @@ private final class RowView: NSView, Hoverable {
 
     // MARK: - Motion
 
-    /// Fading out, it takes no clicks.
     private var isLeaving = false
     private var slides = 0
 
@@ -601,7 +571,6 @@ private final class RowView: NSView, Hoverable {
         isLeaving ? nil : super.hitTest(point)
     }
 
-    /// New to the list: its contents fade in, rising `rising` into place.
     func arrive(rising: CGFloat) {
         guard let layer = content.layer else { return }
         let fade = CABasicAnimation(keyPath: "opacity")
@@ -613,14 +582,13 @@ private final class RowView: NSView, Hoverable {
         if rising > 0 { Self.spring(layer, from: -rising, key: "rise") }
     }
 
-    /// Moved in the list: it springs from `moved` back to its place, on top of any move still going.
+    /// Springs back from `moved`, on top of any slide still going.
     func slide(from moved: CGFloat) {
         guard let layer else { return }
         slides += 1
         Self.spring(layer, from: moved, key: "slide.\(slides)")
     }
 
-    /// Gone from the list: its contents fade where they are, its selection gone at once, then `done`.
     func leave(_ done: @escaping @MainActor () -> Void) {
         isLeaving = true
         CATransaction.begin()

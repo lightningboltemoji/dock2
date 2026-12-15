@@ -2,16 +2,12 @@ import AppKit
 import Dock2Core
 import Dock2System
 
-/// Files' tabs ([files](product/files/README.md#tabs)), at the bar's end: with two or more, a pill for each, on its
-/// place's plate — the one showing tinted, a ring on one an operation is filling — then New Tab. A pill takes drops into
-/// its folder and, a drag held over it, shows its tab; hovered, its icon becomes its close button.
 @MainActor
 final class TabStrip: NSView {
     struct Tab: Equatable {
         var title: String
         /// The last folder it has open: what its pill names and takes drops into.
         var folder: URL
-        /// The place holding its folder.
         var place: Place?
         /// An operation going into its folder, as a fraction done.
         var progress: Double?
@@ -96,7 +92,6 @@ final class TabStrip: NSView {
     }
 }
 
-/// A tab's pill: its place's plate and its folder's name; hovered, the plate is a close button.
 @MainActor
 private final class TabPill: PillButton {
     var onClose: (() -> Void)?
@@ -146,7 +141,6 @@ private final class TabPill: PillButton {
         setAccessibilityLabel([tab.title, tab.progress.map { "\(Int($0 * 100)) percent copied" }].compactMap { $0 }.joined(separator: ", "))
     }
 
-    /// On the icon while it shows the close button: the tab closes rather than shows.
     override func clicked(at point: CGPoint) {
         if isHovered, icon.frame.insetBy(dx: -4, dy: -6).contains(point) { onClose?() } else { onClick?() }
     }
@@ -160,7 +154,6 @@ private final class TabPill: PillButton {
 
     private static let plate: CGFloat = 20
 
-    /// 12pt across: the track in the tertiary label colour, the part done in the accent colour.
     private static func ring(_ fraction: Double) -> NSImage {
         NSImage(size: NSSize(width: 12, height: 12), flipped: false) { rect in
             let track = NSBezierPath(ovalIn: rect.insetBy(dx: 1, dy: 1))

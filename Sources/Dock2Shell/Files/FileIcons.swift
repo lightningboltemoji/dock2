@@ -2,8 +2,6 @@ import AppKit
 import Dock2System
 import UniformTypeIdentifiers
 
-/// The icon Finder shows for a row, a crumb or a pill — what the network has none of a file's for: a server's
-/// display, a share's group folder, Network's globe.
 @MainActor
 enum FileIcons {
     static func icon(for entry: FileEntry) -> NSImage {

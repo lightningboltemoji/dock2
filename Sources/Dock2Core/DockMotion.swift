@@ -1,6 +1,6 @@
 import Foundation
 
-/// The system Dock's motion, measured off recordings of it at 60 frames a second.
+/// The system Dock's motion, measured.
 public enum DockMotion {
     /// A cubic Bézier timing curve's control points, as `CAMediaTimingFunction` takes them.
     public struct Curve: Sendable, Equatable {

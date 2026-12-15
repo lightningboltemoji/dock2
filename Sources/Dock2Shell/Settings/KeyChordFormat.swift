@@ -13,7 +13,6 @@ extension KeyChord {
         return text + Self.keyName(keyCode)
     }
 
-    /// Carbon's modifier bits for AppKit's flags.
     static func carbonModifiers(_ flags: NSEvent.ModifierFlags) -> UInt32 {
         var bits: UInt32 = 0
         if flags.contains(.command) { bits |= command }

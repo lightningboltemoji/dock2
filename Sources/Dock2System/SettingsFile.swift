@@ -33,7 +33,6 @@ public struct SettingsFile: Sendable {
                             state: Paths.directory.appendingPathComponent("state.json"))
     }
 
-    /// The file the name leads to, through any links.
     var target: URL { url.resolvingSymlinksInPath() }
 
     /// The folder of the file the name leads to: what a path in `[icons]` is relative to, so an `icons/`
@@ -67,7 +66,6 @@ public struct SettingsFile: Sendable {
         }
     }
 
-    /// Runs `body` holding the writers' lock.
     func withLock<T>(_ body: () throws -> T) rethrows -> T {
         try? FileManager.default.createDirectory(at: lock.deletingLastPathComponent(), withIntermediateDirectories: true)
         let descriptor = Darwin.open(lock.path, O_CREAT | O_RDWR, 0o600)

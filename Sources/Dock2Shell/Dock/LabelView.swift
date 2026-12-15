@@ -1,8 +1,6 @@
 import AppKit
 import Dock2Core
 
-/// The name bubble over a tile: its own glass, a capsule merged with a turned square for the arrow, and the
-/// name drawn above it. Placed in the stage's coordinates; the mouse passes through it.
 @MainActor
 final class LabelView: NSView {
     /// Room around the bubble for its rim and the hairline outside it.

@@ -2,14 +2,13 @@ import AppKit
 import CryptoKit
 import Dock2Core
 
-/// A copy worth keeping, read off the pasteboard.
 public struct ClipCapture: Sendable {
     public let entry: ClipEntry
     public let data: [String: Data]
 }
 
-/// The general pasteboard, watched ([clipboard](product/clipboard.md#what-is-kept)): macOS says nothing when it
-/// changes, so its change count is looked at four times a second, and read when it moves.
+/// The general pasteboard, watched: macOS says nothing when it changes, so its change count is looked at four
+/// times a second, and read when it moves.
 @MainActor
 public final class PasteboardWatcher {
     private let pasteboard: NSPasteboard
@@ -182,8 +181,8 @@ public final class PasteboardWatcher {
     }
 }
 
-/// dock2's own writes ([clipboard](product/clipboard.md#what-is-kept)), marked with nspasteboard.org's source
-/// type naming dock2, so any app — the history too — can tell where a copy came from.
+/// dock2's own writes, marked with nspasteboard.org's source type naming dock2, so any app — the history too —
+/// can tell where a copy came from.
 @MainActor
 public enum OwnWrite {
     public static let sourceType = NSPasteboard.PasteboardType("org.nspasteboard.source")
@@ -199,7 +198,7 @@ public enum OwnWrite {
     }
 }
 
-/// Putting an entry back, and pasting it ([clipboard](product/clipboard.md#actions)).
+/// Putting an entry back, and pasting it.
 @MainActor
 public enum Paster {
     /// Writes the entry's data — only its plain text when `plain` — and returns the change count it made.

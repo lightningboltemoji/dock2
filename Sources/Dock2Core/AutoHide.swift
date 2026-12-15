@@ -1,7 +1,7 @@
 import Foundation
 
-/// Whether the dock is on screen under auto-hide, by the system Dock's rules (IMPLEMENTATION.md §5). A pure
-/// reducer: timers are effects, and come back as `fired`.
+/// Whether the dock is on screen under auto-hide, by the system Dock's rules. A pure reducer: timers are
+/// effects, and come back as `fired`.
 public struct AutoHide: Equatable, Sendable {
     /// Where the pointer is, relative to the dock's screen.
     public enum Zone: Sendable, Equatable {

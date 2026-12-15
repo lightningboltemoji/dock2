@@ -45,7 +45,6 @@ final class PluginResources {
         held[plugin]?[key] != nil
     }
 
-    /// The capability `key` is held under.
     func capability(of key: Key, of plugin: String) -> PluginCapability? {
         held[plugin]?[key]?.capability
     }

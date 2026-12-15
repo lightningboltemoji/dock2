@@ -1,7 +1,6 @@
 import AppKit
 
-/// dock2's menu bar, shown only while it is a regular app (Settings, the first launch), plus the Edit items
-/// every text field relies on for ⌘C and ⌘V. Its Quit has no ⌘Q: dock2 quits only when asked by name.
+/// Every text field relies on the Edit items for ⌘C and ⌘V. Quit has no ⌘Q: dock2 quits only when asked by name.
 @MainActor
 enum MainMenu {
     static func make(settings: Selector, target: AnyObject) -> NSMenu {

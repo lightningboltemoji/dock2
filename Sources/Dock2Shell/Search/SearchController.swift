@@ -3,12 +3,9 @@ import Dock2Core
 import Dock2Plugins
 import Dock2System
 
-/// Search: one `SearchSession` per keystroke, its sources started together, its first frame drawn at the
-/// budget or as soon as every source has answered, later answers added at the far end. Selection follows a
-/// row's identity; an app selected wears the echo on the dock.
 @MainActor
 final class SearchController {
-    /// The first frame waits this long for slow sources ([search](product/search/README.md#sources)).
+    /// The first frame waits this long for slow sources.
     static let budget = 0.05
 
     /// Replaced as plugins come and go; a query already running keeps the ones it started with.
@@ -34,7 +31,6 @@ final class SearchController {
     var onDone: (() -> Void)?
     /// "Show all" chosen: its section, as a view to push.
     var onShowAll: ((ViewHost) -> Void)?
-    /// Files' "Show all": the query, for Files to search with across the Mac.
     /// Files' "Show all": the query, and the section's files as search ranked them.
     var onShowAllFiles: ((String, [URL]) -> Void)?
     /// What to say at the end of a section — Files' places it cannot see — asked for each query.
@@ -62,7 +58,6 @@ final class SearchController {
 
     // MARK: - Queries
 
-    /// A new query for every change to the field; an empty one clears everything.
     /// What search may look in changed — macOS answered for a folder — so the query runs again: now if
     /// `now`, else when the search is next shown, a view's way back keeping its selection meanwhile.
     func requery(now: Bool) {
@@ -167,8 +162,7 @@ final class SearchController {
         watchFiles(in: rows)
     }
 
-    /// A file result that goes while shown dims in place until the next keystroke
-    /// ([search](product/search/README.md#stability)).
+    /// A file result that goes while shown dims in place until the next keystroke.
     private func watchFiles(in rows: [SearchSession.Row]) {
         let folders = Set(rows.compactMap { row -> URL? in
             guard case .result(let result, _) = row, case .file(let path) = result.payload else { return nil }

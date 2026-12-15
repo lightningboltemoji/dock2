@@ -37,7 +37,6 @@ import Testing
         #expect(state.phase == .resting && !state.hasKeyboard)
     }
 
-    /// Once engaged, a query is never lost to a movement of the mouse.
     @Test func aQueryKeepsDock2WhenThePointerLeaves() {
         var state = Interaction()
         _ = state.handle(.pointerOnDock(true))

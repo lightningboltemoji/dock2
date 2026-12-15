@@ -1,6 +1,6 @@
 import Foundation
 
-/// What a copy was, by the first of these its types include ([clipboard](product/clipboard.md#what-is-kept)).
+/// What a copy was, by the first of these its types include.
 public enum ClipKind: String, Codable, Sendable, CaseIterable {
     case files, image, color, link, richText, text
 }
@@ -125,7 +125,7 @@ public struct ClipEntry: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
-/// Every copy kept, newest first ([clipboard](product/clipboard.md)).
+/// Every copy kept, newest first.
 public struct ClipHistory: Codable, Equatable, Sendable {
     public private(set) var entries: [ClipEntry] = []
 

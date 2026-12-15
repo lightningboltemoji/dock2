@@ -3,8 +3,6 @@ import Dock2Core
 import Dock2Plugins
 import Dock2System
 
-/// Plugins in dock2's surfaces ([plugins](product/plugins/README.md)): their views on the panel's stack,
-/// their commands and results in search, their tiles on the dock.
 @MainActor
 final class PluginsController: PluginHostDelegate {
     let host: PluginHost
@@ -132,8 +130,6 @@ final class PluginsController: PluginHostDelegate {
     }
 }
 
-/// A plugin's view on the panel's stack: what the user does to it goes to the plugin as events, and the
-/// plugin answers by updating it.
 @MainActor
 final class PluginViewHost: ViewHost {
     let plugin: String

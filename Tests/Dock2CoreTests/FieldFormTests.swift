@@ -100,7 +100,6 @@ import Testing
         CGRect(x: -320, y: -28.5, width: 640, height: 57 + extent)
     }
 
-    /// Growing, the panel goes a little past what it holds and settles back.
     @Test func itGrowsALittlePast() {
         let times = stride(from: 0.0, through: 1, by: 1.0 / 240).map { $0 }
         let target = Self.grown(by: 410).maxY
@@ -112,7 +111,6 @@ import Testing
         #expect(abs(at[2] - target) < 12 && abs(at[3] - target) < 0.1)
     }
 
-    /// A row more mid-flight carries on at the speed the panel has rather than starting again from rest.
     @Test func aChangeMidFlightKeepsItsSpeed() {
         let step = 1.0 / 240, at = 0.06
         let times = [at - step, at, at + step]
@@ -326,7 +324,6 @@ import Testing
         }
     }
 
-    /// Every shape's edges, in order.
     private func edges(_ frame: FormFrame) -> [Double] {
         frame.shapes.flatMap { [$0.frame.minX, $0.frame.maxX, $0.frame.minY, $0.frame.maxY] }
     }
@@ -379,7 +376,6 @@ import Testing
         }
     }
 
-    /// Points around a shape as drawn: a rounded rect.
     private func outline(of shape: FormShape) -> [CGPoint] {
         let r = min(shape.cornerRadius, shape.frame.width / 2, shape.frame.height / 2)
         let half = (w: shape.frame.width / 2 - r, h: shape.frame.height / 2 - r)
@@ -561,7 +557,6 @@ import Testing
         #expect(arrived.frame.ground == 1)
     }
 
-    /// Emptied, the form rests on the clear field: not before the ground has gone.
     @Test(arguments: forms) func itRestsOnceTheGroundHasGone(_ form: FieldForm) {
         var motion = resting(form, at: 0)
         motion.pour(textWidth: 12)

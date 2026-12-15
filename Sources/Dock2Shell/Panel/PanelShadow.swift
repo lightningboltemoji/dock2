@@ -1,8 +1,7 @@
 import AppKit
 
-/// The shadow the window server would draw around the panel were it a window of its own, as Spotlight's
-/// is: a tight dark ring and a broad blur beneath, fitted against Spotlight's. Both are cut away inside the
-/// panel's shape — under the glass they would be refracted by it.
+/// Spotlight's window shadow, fitted against it: a tight dark ring and a broad blur beneath. Both are cut away inside
+/// the panel's shape, since under the glass they would be refracted by it.
 @MainActor
 final class PanelShadow: NSView {
     private let layers: [CALayer] = [CALayer(), CALayer()]
@@ -45,7 +44,6 @@ final class PanelShadow: NSView {
         CATransaction.commit()
     }
 
-    /// Around the rounded rects of `track`, as a field form's body moves (`FormDriver`).
     func play(_ track: Keyframes<GlassLayer.Shape>) {
         let paths = track.map { shape -> (CGPath, CGPath) in
             let radius = min(shape.cornerRadius, shape.frame.height / 2, shape.frame.width / 2)

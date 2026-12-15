@@ -3,7 +3,6 @@ import Foundation
 
 /// How the panel grows to what it holds and shrinks back — results, a view, Files — and how its rows move
 /// within it: dock2's own, on springs, so a change that comes mid-flight carries on at the speed it has.
-/// Started from Spotlight's measured growth, about 235 ms out and 210 back.
 public enum GrowthMotion {
     /// An edge moving out, as `Spring` takes it: a little past its place and back.
     public static let outResponse = 0.30

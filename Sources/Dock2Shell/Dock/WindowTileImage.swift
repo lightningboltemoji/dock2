@@ -1,9 +1,8 @@
 import AppKit
 import Dock2Core
 
-/// A minimised window's tile, laid out as the system Dock lays out its picture of the window: the window
-/// fitted to the tile, its app's icon in the corner. The window is its `picture`, or else a blank one in the
-/// given appearance; a `size` of zero is a square one, and a nil `appIcon` leaves the corner bare.
+/// Laid out as the system Dock lays out its picture of a minimised window. Without a `picture` the window is a blank
+/// one in the given appearance; a `size` of zero is a square one, and a nil `appIcon` leaves the corner bare.
 enum WindowTileImage {
     static func image(size: CGSize, picture: CGImage?, appIcon: NSImage?, dark: Bool) -> NSImage {
         NSImage(size: NSSize(width: 128, height: 128), flipped: false) { rect in

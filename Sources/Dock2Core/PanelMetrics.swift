@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// The panel's geometry, on one grid ([visual](product/visual.md#layout)): a stack of rows, the field the bottom
+/// The panel's geometry, on one grid: a stack of rows, the field the bottom
 /// one, each layer nested in the one beneath — the ground, the pane `paneInset` in from it, a row's band `padding` in from
 /// that, the icon's plate within the band — its corners concentric with that layer's. Placed over the dock.
 public enum PanelMetrics {
@@ -91,7 +91,7 @@ public enum PanelMetrics {
     /// From the platter's top to the field's bottom: room for a label between, 9pt either side of it.
     public static let gap = LabelMetrics.liftAbovePlatter + LabelMetrics.height + LabelMetrics.liftAbovePlatter
 
-    /// Files: three columns and the preview, over its bar ([panel](product/panel.md#sizes)).
+    /// Files: three columns and the preview, over its bar.
     public static let filesSize = CGSize(width: 960, height: 520)
 
     /// A scope's bar of bare ground along the panel's top, as tall as the field's along its foot: the panel grows by what
@@ -104,7 +104,6 @@ public enum PanelMetrics {
         CGRect(x: field.minX, y: field.maxY + extent - scopeBarHeight, width: field.width, height: scopeBarHeight)
     }
 
-    /// The panel's glass over its ground, for a body grown from a field `fieldHeight` tall.
     /// Widths that fit `room`, each as near what it asks as the others allow: the narrow keep theirs and the widest give
     /// way evenly, none below `floor` unless it asks for less.
     public static func fit(_ asked: [CGFloat], into room: CGFloat, floor: CGFloat) -> [CGFloat] {

@@ -2,8 +2,7 @@ import AppKit
 import Dock2Core
 
 /// Where an app is, what it is called, and what it looks like — looked up once per app and kept. What it looks
-/// like is the icon dock2 shows for it: one the user gave it (`[icons]`), else its own
-/// ([icons](product/icons.md)).
+/// like is the icon dock2 shows for it: one the user gave it (`[icons]`), else its own.
 @MainActor
 public final class AppDirectory {
     public struct Entry {
@@ -25,9 +24,7 @@ public final class AppDirectory {
     /// The links in the application folders, as the catalog last found them.
     private var links: [AppRef: URL] = [:]
     public let files: TileIconFiles
-    /// Draws one of Cairo's pictures, at whatever size it is drawn.
     private let picture: @MainActor (PictureIcon) -> NSImage?
-    /// Draws the Files tile's own icon.
     private let filesTileOwn: @MainActor () -> NSImage?
     public private(set) var icons = TileIcons.none
     private let plugIns = DockTilePlugIns()
@@ -66,7 +63,6 @@ public final class AppDirectory {
         filesTileOwn() ?? NSWorkspace.shared.icon(for: .folder)
     }
 
-    /// The Files tile's: the `files` entry, else its own.
     public var filesIcon: NSImage {
         if let filesTile { return filesTile }
         let icon = icon(for: .files) ?? filesOwn

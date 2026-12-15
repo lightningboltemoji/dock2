@@ -49,7 +49,6 @@ public enum Guard {
         return pid
     }
 
-    /// The guard's whole life. Never returns.
     public static func run(parent: pid_t) -> Never {
         // Only dock2's exit ends this; a logout's SIGTERM is answered by dock2 giving everything back,
         // after which the journal is gone and this has nothing left to do.

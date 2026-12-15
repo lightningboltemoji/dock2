@@ -3,9 +3,9 @@ import Dock2Plugins
 import Dock2System
 import Foundation
 
-/// `dock2 plugin …` ([packaging](product/plugins/packaging.md#installing)): what Settings → Plugins does, from a
-/// terminal, a running dock2 told of each change. Installing prints the sheet's rows and asks once, unless told
-/// `--yes`; what starts off stays off, for Settings to switch on.
+/// `dock2 plugin …`: what Settings → Plugins does, from a terminal, a running dock2 told of each change.
+/// Installing prints the sheet's rows and asks once, unless told `--yes`; what starts off stays off, for Settings
+/// to switch on.
 @MainActor
 struct PluginCommand {
     let usage: String

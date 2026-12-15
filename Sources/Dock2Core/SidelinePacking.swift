@@ -1,7 +1,7 @@
 import Foundation
 
-/// How the sideline's puck holds its apps ([sideline](../../.agents/product/dock.md#the-sideline)): square
-/// cells, each the main tile's slot cut into a whole number of parts, in rows filled from the bottom left.
+/// How the sideline's puck holds its apps: square cells, each the main tile's slot cut into a whole number of
+/// parts, in rows filled from the bottom left.
 public struct SidelinePacking: Sendable, Equatable, CustomStringConvertible {
     /// The main tile's slot divided by this; nil where half a slot holds less than the smallest icon, and the
     /// cells are that icon's.

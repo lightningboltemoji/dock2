@@ -1,7 +1,7 @@
 import Foundation
 
-/// A screen in the panel, described rather than drawn ([views](../../.agents/product/plugins/views.md)): what
-/// dock2's own views and every plugin's are made of. It travels as JSON, each node tagged by `type`.
+/// A screen in the panel, described rather than drawn: what dock2's own views and every plugin's are made of.
+/// It travels as JSON (`spec/plugins.md`), each node tagged by `type`.
 public indirect enum ViewNode: Codable, Equatable, Sendable {
     case list(ListNode)
     case detail(DetailNode)
@@ -49,8 +49,8 @@ public indirect enum ViewNode: Codable, Equatable, Sendable {
     }
 }
 
-/// The only colours a node can name ([views](product/plugins/views.md#what-a-plugin-cannot-do)): the system's
-/// own, drawn as dock2 draws them in either appearance. dock2's violet is not among them.
+/// The only colours a node can name: the system's own, drawn as dock2 draws them in either appearance. dock2's
+/// violet is not among them.
 public enum Tint: String, Codable, Sendable, CaseIterable {
     case red, orange, yellow, green, blue, purple, pink, gray
 }
@@ -70,9 +70,9 @@ public struct Tag: Codable, Equatable, Sendable {
     }
 }
 
-/// An image ([packaging](product/plugins/packaging.md#icons)): an SF Symbol and its tint, PNG bytes, a PNG in the
-/// plugin's folder, a file's icon, or an app's. As JSON, one key naming which: `{"symbol": "gearshape", "tint":
-/// "blue"}`, `{"png": "<base64>"}`, `{"image": "icon.png"}`, `{"file": "/path"}`, `{"app": "com.apple.Safari"}`.
+/// An image: an SF Symbol and its tint, PNG bytes, a PNG in the plugin's folder, a file's icon, or an app's.
+/// As JSON, one key naming which: `{"symbol": "gearshape", "tint": "blue"}`, `{"png": "<base64>"}`,
+/// `{"image": "icon.png"}`, `{"file": "/path"}`, `{"app": "com.apple.Safari"}`.
 public enum Icon: Codable, Equatable, Sendable {
     case symbol(String, tint: Tint? = nil)
     case png(Data)
@@ -109,9 +109,8 @@ public enum Icon: Codable, Equatable, Sendable {
     }
 }
 
-/// Something to do to an item or a view. The first is ↩, the second ⌘↩; ⌘K lists them all.
-/// The chords a plugin may bind ([views](product/plugins/views.md#shortcuts)): ⌘ or ⌘⇧ with a letter
-/// dock2 does not use itself — not ⌘K, ⌘P, ⌘W, ⌘Q, nor the text-editing ⌘A ⌘C ⌘V ⌘X ⌘Z and ⇧⌘Z.
+/// The chords a plugin may bind: ⌘ or ⌘⇧ with a letter dock2 does not use itself — not ⌘K, ⌘P, ⌘W, ⌘Q,
+/// nor the text-editing ⌘A ⌘C ⌘V ⌘X ⌘Z and ⇧⌘Z.
 public enum PluginChord {
     static let reserved: Set<Character> = ["k", "p", "w", "q", "a", "c", "v", "x", "z"]
     static let reservedWithShift: Set<Character> = ["z"]
@@ -127,6 +126,7 @@ public enum PluginChord {
     }
 }
 
+/// Something to do to an item or a view. The first is ↩, the second ⌘↩; ⌘K lists them all.
 public struct ActionNode: Codable, Equatable, Sendable {
     public var id: String
     public var title: String
@@ -409,8 +409,8 @@ public struct GridNode: Codable, Equatable, Sendable {
 }
 
 /// Which of a list's or a grid's items it shows — Local, Remote, one server of several — chosen from a menu along
-/// the panel's top ([views](product/plugins/views.md#scope)). dock2 draws it and says what was chosen; the owner
-/// answers with the items, and with the choice as `value`.
+/// the panel's top. dock2 draws it and says what was chosen; the owner answers with the items, and with the
+/// choice as `value`.
 public struct ScopeNode: Codable, Equatable, Sendable {
     public struct Option: Codable, Equatable, Sendable {
         public var id: String

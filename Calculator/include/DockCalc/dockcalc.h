@@ -1,5 +1,3 @@
-// dockcalc — dock2's calculator: fend behind a narrow C ABI, a question in and an answer out.
-// Implemented in src/lib.rs; driven by Sources/Dock2Calc/Calculator.swift.
 #ifndef DOCKCALC_H
 #define DOCKCALC_H
 

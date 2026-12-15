@@ -1,8 +1,5 @@
 import AppKit
 
-/// The stage window and its root view, covering the screen: transparent pixels pass clicks, moves and
-/// scrolls to what is below, so its size costs nothing, and a size that never changes never interrupts the
-/// glass's motion. It holds the glass the platter is a shape of.
 @MainActor
 final class Stage {
     /// The shapes of the shared glass, in the order they are drawn: the platter, the sideline's puck beside it.
@@ -23,7 +20,6 @@ final class Stage {
         glass.recipe = .platter(dark: view.isDark)
     }
 
-    /// The display's backing scale, for anything rasterised.
     var scale: CGFloat { screen.backingScaleFactor }
 
     /// The stage's bounds: what a layout is computed in.
@@ -39,7 +35,6 @@ final class Stage {
         place()
     }
 
-    /// Sets one shape of the shared glass, over `motion` if given.
     func setGlass(_ shape: Shape, _ value: GlassLayer.Shape?, motion: Motion? = nil) {
         setGlass([shape: value], motion: motion)
     }
@@ -71,7 +66,6 @@ final class Stage {
     }
 }
 
-/// The stage's content view, in Cocoa's coordinates: origin at the bottom left.
 @MainActor
 final class StageView: NSView {
     var onAppearanceChange: ((Bool) -> Void)?

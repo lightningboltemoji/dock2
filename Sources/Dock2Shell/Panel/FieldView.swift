@@ -1,14 +1,10 @@
 import AppKit
 import Dock2Core
 
-/// The search field: the magnifier and a borderless text field, laid out as Spotlight's (PanelMetrics), over the
-/// panel's glass, room left at its end for a view's bar. The text system's commands — arrows, Return, Esc — go
-/// to `onCommand` first, which is also where an input method's composition is respected.
 @MainActor
 final class FieldView: NSView, NSTextFieldDelegate {
     private let glyph = NSImageView()
     private let spinner = NSProgressIndicator()
-    /// The room a view's bar takes at the trailing end.
     var trailingReserve: CGFloat = 0 { didSet { if trailingReserve != oldValue { needsLayout = true } } }
     let text = NSTextField()
     var onTextChange: ((String) -> Void)?
@@ -63,7 +59,7 @@ final class FieldView: NSView, NSTextFieldDelegate {
         super.layout()
         let height = bounds.height
         glyph.frame = FieldLine.glyphFrame(for: glyph.image, height: height)
-        // The spinner mirrors the magnifier, centred on the glyph line from the trailing end — or sits before a view's bar.
+        // The spinner mirrors the magnifier.
         let side: CGFloat = 16
         let end = trailingReserve > 0 ? bounds.width - trailingReserve : bounds.width - PanelMetrics.glyphCenter + side / 2
         spinner.frame = CGRect(x: end - side, y: (height - side) / 2, width: side, height: side)
@@ -75,12 +71,10 @@ final class FieldView: NSView, NSTextFieldDelegate {
         super.accessibilityChildren()?.filter { child in (child as AnyObject) !== glyph && (child as AnyObject) !== glyph.cell }
     }
 
-    /// A source still working after the first frame, or a view loading.
     func setBusy(_ busy: Bool) {
         if busy { spinner.startAnimation(nil) } else { spinner.stopAnimation(nil) }
     }
 
-    /// In a view the field is its filter, or — for a form or a detail — no use at all: no magnifier, its bar still lit.
     func setFilterMode(_ filters: Bool, placeholder: String?) {
         text.isEnabled = filters
         glyph.isHidden = !filters
@@ -131,7 +125,6 @@ final class FieldView: NSView, NSTextFieldDelegate {
         return super.hitTest(point)
     }
 
-    /// The text's width as drawn.
     var textWidth: CGFloat {
         (text.stringValue as NSString).size(withAttributes: [.font: text.font!]).width
     }
@@ -156,8 +149,6 @@ final class FieldView: NSView, NSTextFieldDelegate {
         CATransaction.commit()
     }
 
-    /// Moves the magnifier, the text and the spinner through the form's keyframes; the ghost of a cleared
-    /// text with the text, when `ghosted`.
     func play(glyph glyphTrack: Keyframes<FormPlacement>, text textTrack: Keyframes<FormPlacement>, trailing: Keyframes<Double>,
               textWidth: CGFloat, ghosted: Bool) {
         guard let glyphLayer = glyph.layer, let textLayer = text.layer, let spinnerLayer = spinner.layer else { return }

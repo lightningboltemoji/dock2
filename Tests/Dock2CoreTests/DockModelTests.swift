@@ -126,7 +126,7 @@ private let safari = app("com.apple.Safari"), mail = app("com.apple.mail"), zoom
 
     /// A display arranged below the dock's takes the pointer on past the bottom edge, which it then no longer
     /// touches; where none is below, the pointer is held at the edge, or a posted move overshoots it. The
-    /// frames are a VM's, measured with a virtual display added below its own.
+    /// frames are a VM's, with a virtual display below its own.
     @Test func thePointerOnTheDisplayBelowIsAway() {
         let screen = CGRect(x: 0, y: 0, width: 1760, height: 1074), below = CGRect(x: 160, y: -900, width: 1440, height: 900)
         let zone = { (x: CGFloat, y: CGFloat) in AutoHide.Zone(CGPoint(x: x, y: y), screen: screen, displays: [screen, below], bandTop: 71) }

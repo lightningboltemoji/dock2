@@ -1,6 +1,5 @@
-//! dockwasm — dock2's plugin engine: a narrow C ABI over wasmtime, plugins compiled to native code. One
-//! engine per process, one module per plugin build, one instance per running plugin; any call that fails
-//! poisons its instance, and the host starts a fresh one (`.agents/IMPLEMENTATION.md` §11).
+//! One engine per process, one module per plugin build, one instance per running plugin. Any call that
+//! fails poisons its instance, and the host starts a fresh one.
 //!
 //! # Safety
 //!

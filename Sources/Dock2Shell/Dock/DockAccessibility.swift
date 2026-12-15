@@ -1,8 +1,6 @@
 import AppKit
 import Dock2Core
 
-/// One tile as VoiceOver finds it: a dock item, as the system Dock's are — its name, whether its app runs,
-/// and Press and Show Menu. A minimised window is the system Dock's kind of item for one.
 @MainActor
 final class DockItemElement: NSAccessibilityElement {
     nonisolated let slot: Int

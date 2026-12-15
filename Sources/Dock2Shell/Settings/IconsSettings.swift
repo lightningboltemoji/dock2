@@ -4,8 +4,6 @@ import Dock2System
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Settings → Icons ([icons](product/icons.md#the-section)): the Files tile, then the apps on the dock in its
-/// order, then any other `[icons]` gives an icon, each a row with the icon it wears, what that is, and Change….
 struct IconsSection: View {
     let model: SettingsModel
     let apps: AppDirectory
@@ -18,7 +16,6 @@ struct IconsSection: View {
     /// The pack a row is choosing among, and why a file a row was given was refused: each shown in that row alone.
     @State private var pack: (key: TileIconKey, icons: IconPack)?
     @State private var problem: (key: TileIconKey, text: String)?
-    /// The row a `.car` is being dragged over.
     @State private var dropping: TileIconKey?
 
     var body: some View {
@@ -36,7 +33,6 @@ struct IconsSection: View {
         .onChange(of: navigation.icon, initial: true) { _, key in opened(key, icons: model.store.icons) }
     }
 
-    /// The Files tile, the dock's apps, then the rest the file names, then those added here.
     private func keys(_ icons: TileIcons) -> [TileIconKey] {
         var apps: [AppRef] = []
         for app in dockApps() + icons.entries.compactMap(\.app) + others where !apps.contains(app) { apps.append(app) }
@@ -80,7 +76,7 @@ struct IconsSection: View {
         .id(key)
     }
 
-    /// What the row's tile wears, in words; a file it can't draw is marked, the reason listed above the section.
+    /// A file it can't draw is only marked: the reason is listed above the section.
     private func wears(_ key: TileIconKey, icons: TileIcons, drawn: Bool) -> some View {
         let line = icons.entries.first { $0.key == key }?.line
         let text: Text = switch icons[key] {
@@ -101,7 +97,6 @@ struct IconsSection: View {
         }
     }
 
-    /// The tile's own icon: dock2's folder, for Files.
     private func ownIcon(_ key: TileIconKey) -> NSImage {
         switch key {
         case .files: apps.filesOwn
@@ -109,15 +104,13 @@ struct IconsSection: View {
         }
     }
 
-    /// A row's choices opened afresh from its icon or Change…: no pack open and nothing refused.
     private func open(_ key: TileIconKey) {
         pack = nil
         problem = nil
         navigation.icon = key
     }
 
-    /// A row's choices opened, from the row or a tile's Change Icon…: its picture's colour and fill taken up, and
-    /// the row brought into view.
+    /// Also reached from a tile's Change Icon…, through `navigation`.
     private func opened(_ key: TileIconKey?, icons: TileIcons) {
         guard let key else { return }
         if case .app(let app) = key, !keys(icons).contains(key) { others.append(app) }
@@ -147,8 +140,6 @@ struct IconsSection: View {
         Task { await choose(url, for: key) }
     }
 
-    /// A file chosen or dropped: one icon is worn at once, a pack opens its grid, and anything else is refused,
-    /// saying why.
     private func choose(_ url: URL, for key: TileIconKey) async {
         pack = nil
         problem = nil
@@ -187,7 +178,7 @@ struct IconsSection: View {
     }
 }
 
-/// A pack's icons, each drawn through its shim as a tile would wear it.
+/// A catalog holding more than one icon.
 struct IconPack {
     struct Icon: Identifiable {
         let name: String
@@ -200,15 +191,11 @@ struct IconPack {
     let icons: [Icon]
 }
 
-/// A row's choices: across the top its own icon — and for the Files tile, Finder's beside it — the file it wears, if
-/// one, and Choose File… for an Icon Composer icon; below, Cairo's pictures with the colour and the fill. Once a
-/// pack is chosen, its icons instead.
 private struct IconPicker: View {
     let own: NSImage
     let ownTitle: String
     /// Finder's icon, offered where Finder's look is what someone may want: the Files tile.
     let finder: NSImage?
-    /// The Icon Composer icon worn, drawn, if one is.
     let file: NSImage?
     let current: TileIcon?
     @Binding var color: IconColor
@@ -292,17 +279,14 @@ private struct IconPicker: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// A file's name, without the folder it is kept in.
     static func file(_ path: String) -> String {
         URL(fileURLWithPath: path).lastPathComponent
     }
 
-    /// The picture worn, if one is.
     private var chosen: CairoPicture? {
         if case .picture(let icon) = current { icon.picture } else { nil }
     }
 
-    /// The picture worn again in the colour and fill as they now are.
     private func rechoose() {
         guard let chosen else { return }
         choose(.picture(PictureIcon(picture: chosen, color: color, filled: filled)))
@@ -320,8 +304,6 @@ private struct IconPicker: View {
     }
 }
 
-/// One choice of icon, drawn as a tile would wear it: a ring around the plate when it is the one worn, and a wash
-/// under the pointer.
 private struct IconCell: View {
     let image: NSImage
     let title: String
@@ -329,7 +311,7 @@ private struct IconCell: View {
     let action: () -> Void
     @State private var hovering = false
 
-    /// The icon's side. At 2× each of Cairo's pixels is two of the screen's for 54 of the 59 pictures.
+    /// At 2× each of Cairo's pixels is two of the screen's for 54 of the 59 pictures.
     static let side: CGFloat = 40
     /// The cell's side: the icon and the ring around its plate.
     static let frame: CGFloat = 46

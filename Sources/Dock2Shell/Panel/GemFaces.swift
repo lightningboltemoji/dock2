@@ -1,7 +1,6 @@
 import AppKit
 import Dock2Core
 
-/// The gem's faces, beneath the panel's glass so the glass bends them, and shown only within its body.
 @MainActor
 final class GemFaces: NSView {
     private var faces: [CAShapeLayer] = []
@@ -17,7 +16,7 @@ final class GemFaces: NSView {
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
-    /// Plays `track`, from the field's centre at `origin`, within the body's shapes of `body`.
+    /// `origin` is the field's centre.
     func play(_ track: Keyframes<[FormFace]>, within body: Keyframes<GlassLayer.Shape>, origin: CGPoint) {
         guard let count = track.values.first?.count else { return }
         CATransaction.begin()

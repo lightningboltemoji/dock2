@@ -105,7 +105,6 @@ public struct AnySetting: Sendable {
         equal = { ($0 as? Value) == ($1 as? Value) }
     }
 
-    /// Whether two of its values are the same value.
     public func isEqual(_ a: any Sendable, _ b: any Sendable) -> Bool {
         equal(a, b)
     }

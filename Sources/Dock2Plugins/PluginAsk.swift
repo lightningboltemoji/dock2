@@ -2,9 +2,9 @@ import AppKit
 import Dock2Core
 import Dock2System
 
-/// What installing a plugin, or switching on a first-party one, asks ([asking](product/plugins/permissions.md#asking)):
-/// a row for each capability with dock2's lines, the plugin's reason and a switch. An update asks only about
-/// what it reaches beyond what was agreed to, and shows the rest as it was.
+/// What installing a plugin, or switching on a first-party one, asks: a row for each capability with dock2's
+/// lines, the plugin's reason and a switch. An update asks only about what it reaches beyond what was agreed
+/// to, and shows the rest as it was.
 public struct PluginAsk: Identifiable, Sendable {
     public enum Purpose: Equatable, Sendable {
         case install(URL)
@@ -55,7 +55,6 @@ public struct PluginAsk: Identifiable, Sendable {
         unchanged = declared.filter { !new.contains($0) }.map { row($0, on: choices?.grants($0, in: manifest) ?? !off.contains($0)) }
     }
 
-    /// What it asks, said: whether there is anything to say yes to.
     public var asksAnything: Bool { !rows.isEmpty }
 
     /// Each new row's switch, to write as granted or revoked before the plugin first runs.

@@ -1,6 +1,6 @@
 import Foundation
 
-/// What another process can ask a running dock2, over its control socket ([control](../../.agents/product/control.md)).
+/// What another process can ask a running dock2, over its control socket.
 /// Anyone's verbs do what dock2's own shortcut and tiles do; a `debug` one is answered only by a dock2 started
 /// with `DOCK2_DEBUG=1`, since it types, presses keys and reads what is shown.
 public enum ControlCommand: Sendable, Equatable, Codable {

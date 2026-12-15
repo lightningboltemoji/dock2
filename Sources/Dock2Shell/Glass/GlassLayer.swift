@@ -1,9 +1,8 @@
 import AppKit
 import QuartzCore
 
-/// Liquid Glass in a shape and recipe of our own, drawn by the window server from what lies behind the
-/// window: `NSGlassEffectView`'s layer tree built by hand (IMPLEMENTATION.md §3). What it uses is private
-/// (`PrivateType`): where a type is missing, `isAvailable` is false; a key that is missing goes unwritten.
+/// `NSGlassEffectView`'s layer tree built by hand. Where a private type is missing, `isAvailable` is false; a key
+/// that is missing goes unwritten.
 final class GlassLayer: CALayer {
     struct Shape: Equatable {
         /// Before rotation, in the glass layer's coordinates.

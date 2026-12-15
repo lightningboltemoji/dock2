@@ -1,19 +1,14 @@
 import AppKit
 import Dock2Core
 
-/// What a screen's scope offers the bar along the panel's top: its options and the one chosen, and what choosing one
-/// does.
 struct ScopeOffer {
     var node: ScopeNode
     var choose: (String) -> Void
 }
 
-/// A view's scope ([views](product/plugins/views.md#scope)): the option chosen at the trailing end of the bar along the
-/// panel's top — "Local ⌘P" — opening down into every option, by section, a check on the one chosen.
 @MainActor
 final class ScopeMenu: BarMenu {
     private var offer: ScopeOffer?
-    /// Each entry's option, by its place among the entries.
     private var options: [Int: String] = [:]
 
     init() {

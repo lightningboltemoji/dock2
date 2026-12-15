@@ -240,7 +240,7 @@ mod tests {
         (0..text.len()).step_by(2).map(|i| u8::from_str_radix(&text[i..i + 2], 16).unwrap()).collect()
     }
 
-    /// PBKDF2 and HKDF against Python's hashlib and hmac (scratchpad/bw-vectors.py), not this crate.
+    /// PBKDF2 and HKDF against Python's hashlib and hmac (vectors/make.py), not this crate.
     #[test]
     fn keys_derive_as_an_independent_implementation_derives_them() {
         let key = master_key("correct horse", " Someone@Example.com ", &Kdf::Pbkdf2 { iterations: 5000 }).unwrap();

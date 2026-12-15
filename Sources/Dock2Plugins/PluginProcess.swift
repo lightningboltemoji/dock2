@@ -4,9 +4,9 @@ import Dock2System
 import Foundation
 import Security
 
-/// A program a plugin runs ([commands](product/plugins/permissions.md#commands)): `posix_spawn`, never a shell,
-/// answering to macOS for itself, in a process group of its own with `PATH`, `HOME`, `LANG` and `TMPDIR` alone,
-/// and no descriptor of dock2's but its pipes. What it prints comes back as it prints it, up to `outputLimit`.
+/// A program a plugin runs: `posix_spawn`, never a shell, answering to macOS for itself, in a process group of
+/// its own with `PATH`, `HOME`, `LANG` and `TMPDIR` alone, and no descriptor of dock2's but its pipes. What it
+/// prints comes back as it prints it, up to `outputLimit`.
 final class PluginProcess: @unchecked Sendable {
     enum Ending: Equatable, Sendable {
         case status(Int)

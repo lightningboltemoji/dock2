@@ -1,8 +1,7 @@
 import AppKit
 import Dock2Core
 
-/// What rides the glass of a screen laid out for the panel at `rest`, under a scope's bar `head` past the ground's rim
-/// (`ScreenRide`).
+/// `rest` is the body the screen is laid out for, and `head` its scope's bar past the ground's rim.
 struct ScreenRiders {
     var rest: CGRect
     var head: CGFloat = 0
@@ -14,14 +13,10 @@ struct ScreenRiders {
     var layers: [CALayer] { [leading, trailing, room, pane, contents, scope].compactMap { $0 } }
 }
 
-/// Plays the panel's motion and its field's form (`FieldMotion`) on the glass, shadow, clips, rows' reveal, what
-/// rides the glass, gem faces and field. Sampled ahead at each change and handed to the window server as keyframes,
-/// so a busy main thread never stalls it; resting, it loops, or holds still.
 @MainActor
 final class FormDriver {
     let form: FieldForm
     private let glass: GlassView
-    /// Grown, the glass over what grew, and the solid ground beneath it and the field's glass (`PanelMetrics.layering`).
     private let pane: GlassView
     private let ground: PanelGround
     private let field: FieldView
@@ -31,7 +26,6 @@ final class FormDriver {
     private let rows: CALayer
     /// Search's rows, their selection let down to the ground.
     private let results: RowsView
-    /// Within it, the rows the glass covers yet, from the field up.
     private let reveal: CALayer
     /// Rides the glass's top edge, never below the field's: the feedback's anchor.
     private let above: NSView
@@ -41,7 +35,7 @@ final class FormDriver {
     /// The motion as it was at the last change, and when its rest loop takes over, if it rests.
     private var baked: FieldMotion
     private var loopsFrom: CFTimeInterval?
-    /// The screen showing, or leaving: played with the glass from the next change on.
+    /// Played from the next change on.
     var riders: ScreenRiders? {
         didSet {
             oldValue?.layers.forEach { $0.stopKeyframes(["transform"]) }
@@ -73,13 +67,10 @@ final class FormDriver {
 
     var isResting: Bool { baked.isResting }
 
-    /// Puts it in place, risen in from below when `arriving`.
     func start(arriving: Bool) {
         change { if arriving { $0.arrive(over: FormTiming(Motion.rise)) } }
     }
 
-    /// The body as the panel wants it — the field, or the panel grown from it, a scope's bar `head` past its rim — at
-    /// once, or growing to it; its ground fading in or out unless not `fading` (`FieldMotion.setTarget`).
     func setTarget(_ shape: GlassLayer.Shape, head: CGFloat, animated: Bool, fading: Bool) {
         let rect = Self.relative(shape.frame, to: fieldFrame)
         guard rect != baked.target || head != baked.headTarget else { return }
@@ -106,7 +97,7 @@ final class FormDriver {
         change { [field] in $0.type(textWidth: field.textWidth) }
     }
 
-    /// Sinks it back the way it came, over `motion`, staying as solid as it is if `solid`.
+    /// `solid` keeps the ground as solid as it is.
     func leave(over motion: Motion, solid: Bool) {
         change(for: motion.duration) { $0.leave(over: FormTiming(motion), solid: solid) }
     }
@@ -139,7 +130,6 @@ final class FormDriver {
         rect.offsetBy(dx: -field.midX, dy: -field.midY)
     }
 
-    /// Where the motion is at `time`: carried on from the last change, or in its loop.
     private func motion(at time: CFTimeInterval) -> FieldMotion {
         if let loopsFrom, time >= loopsFrom {
             return FieldMotion.resting(form, field: fieldFrame.size, target: baked.target, at: time)
@@ -149,9 +139,8 @@ final class FormDriver {
         return motion
     }
 
-    /// Applies `event` to the motion as it is now, then plays what follows: until it settles, or for `horizon`
-    /// at most; resting, for long enough that what it rested from dies away, then its loop. Everything it plays
-    /// reaches the screen at once.
+    /// Plays until the motion settles, or for `horizon` at most; resting, until what it rested from dies away, then
+    /// its loop.
     private func change(for horizon: Double? = nil, _ event: (inout FieldMotion) -> Void) {
         Motion.together { bake(for: horizon, event) }
     }
@@ -208,7 +197,6 @@ final class FormDriver {
         let layering = layered.map(\.layering)
         glass.play(layered.map(\.glass))
         glass.playLens(track.map(\.lens))
-        // Grown, the clear glass gives way to the ground, the field's strip of it bare, a bar apart from the pane.
         glass.playOpacity(layering.map { 1 - $0.ground })
         pane.play(layering.map { [GlassLayer.Shape(frame: $0.pane, cornerRadius: $0.paneRadius, curve: .continuous)] })
         pane.playOpacity(layering.map(\.ground))
@@ -263,7 +251,6 @@ final class FormDriver {
         field.hitArea = baked.isResting ? resting : nil
     }
 
-    /// Each part of the screen where the body and its scope's bar put it, moment by moment.
     private func ride(_ riders: ScreenRiders, on body: Keyframes<(frame: CGRect, head: Double)>) {
         let track = body.map { ScreenRide(body: $0.frame, rest: riders.rest, head: $0.head, restHead: riders.head) }
         let parts: [(CALayer?, (ScreenRide) -> CGPoint)] = [(riders.leading, \.leading), (riders.trailing, \.trailing), (riders.room, \.room),

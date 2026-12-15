@@ -1,5 +1,5 @@
-//! The demo: every view dock2 draws, in every variation it knows, over made-up data
-//! ([views](../../../.agents/product/plugins/views.md)). A debug run loads it; the app never ships it.
+//! The demo: every view dock2 draws, in every variation it knows, over made-up data.
+//! A debug run loads it; the app never ships it.
 
 mod data;
 mod details;

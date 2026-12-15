@@ -1,9 +1,7 @@
 import AppKit
 import Dock2System
 
-/// A view filled with glass in `shapes`: the tuned `GlassLayer` where its private API exists, AppKit's
-/// stock glass in the first shape's rounded rect where it does not. Reduce Transparency fills the shapes
-/// solid instead, and Increase Contrast draws the system's border around them.
+/// Where `GlassLayer`'s private API is missing, AppKit's stock glass fills the first shape's rounded rect alone.
 @MainActor
 final class GlassView: NSView {
     private(set) var shapes: [GlassLayer.Shape] = []
@@ -90,7 +88,6 @@ final class GlassView: NSView {
         CATransaction.commit()
     }
 
-    /// Reshapes the glass, over `motion` if given (`GlassLayer.setShapes`).
     func setShapes(_ shapes: [GlassLayer.Shape], motion: Motion? = nil) {
         self.shapes = shapes
         self.motion = motion
@@ -141,7 +138,6 @@ final class GlassView: NSView {
         CATransaction.commit()
     }
 
-    /// The shapes as one path.
     private static func outline(_ shapes: [GlassLayer.Shape]) -> CGPath {
         shapes.reduce(CGMutablePath()) { union, shape in
             let rotation = CGAffineTransform(translationX: shape.frame.midX, y: shape.frame.midY).rotated(by: shape.rotation)

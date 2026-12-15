@@ -2,9 +2,6 @@ import AppKit
 import Dock2Core
 import Dock2System
 
-/// Files' bar, in the field's place ([files](product/files/README.md#layout)), laid out as a search result is: the place
-/// holding the folder, a pill of plate and name that lists the places; the folders inside it as a breadcrumb, or a path
-/// being typed, or ⌘F's search; the tabs at its end.
 @MainActor
 final class PathBar: NSView, NSTextFieldDelegate, ScreenBar {
     struct Segment: Equatable {
@@ -12,10 +9,8 @@ final class PathBar: NSView, NSTextFieldDelegate, ScreenBar {
         var url: URL
     }
 
-    /// Everything but the tabs: the path, reading from the bar's leading end.
     let leadingEnd = NSView()
     var trailingEnd: NSView { tabs }
-    /// Fades out over the gap between the path and the tabs.
     private let fadeToTabs: CAGradientLayer = {
         let layer = CAGradientLayer()
         layer.startPoint = CGPoint(x: 0, y: 0.5)
@@ -28,51 +23,40 @@ final class PathBar: NSView, NSTextFieldDelegate, ScreenBar {
     private let glyph = NSImageView()
     private var crumbs: [PillButton] = []
     private var chevrons: [NSImageView] = []
-    /// The folders left out of a path too long to show whole, behind one "…".
     private let ellipsis = PillButton()
     private var folded: [Segment] = []
-    /// The item selected in the last folder, after it: named, not a place to go.
+    /// The item selected in the last folder: named, not a place to go.
     private let selected = PillButton()
     private var selectedEntry: FileEntry?
     private let text = NSTextField()
     let tabs = TabStrip()
-    /// The folder showing.
     private var folder: URL?
     /// The folders from the place to `folder`, past the place itself.
     private var path: [Segment] = []
-    /// The pop-up showing: its handlers live in the builder.
+    /// Kept while the pop-up shows, since its handlers live in the builder.
     private var popUp: MenuBuilder?
 
     enum Mode { case segments, path, search }
     private(set) var mode = Mode.segments
     var isTyping: Bool { mode == .path }
     var isSearching: Bool { mode == .search }
-    /// Its field has the keys: a path typed, or ⌘F's query.
     var isEditing: Bool { mode != .segments && text.currentEditor() != nil }
 
-    /// A segment or a place chosen.
     var onGo: ((URL) -> Void)?
-    /// The places' menu's Go to Folder….
     var onGoToFolder: (() -> Void)?
-    /// A place's ⏏ in the places' menu: a disk ejected, a server disconnected.
     var onEject: ((Place) -> Void)?
-    /// What the place's pop-up lists, and the one holding the folder showing.
     var places: [Place] = []
-    /// Items dropped on a segment.
     var onDrop: (([URL], URL, _ moving: Bool) -> Void)?
-    /// While typing: the text, to follow; ↩ with it; Tab asking for its completion.
     var onTyped: ((String) -> Void)?
     var onSubmit: ((String) -> Void)?
     var onComplete: ((String) -> String)?
-    /// While searching: the text as it changes, and ↑ ↓ ↩ for the results.
     var onSearch: ((String) -> Void)?
     var onSearchCommand: ((Selector) -> Bool)?
 
     static let fontSize = PanelMetrics.titleFont
-    /// The pills' height, centred in the bar.
     static let pillHeight: CGFloat = 28
     fileprivate static let crumbPadding: CGFloat = 8
-    /// The places' menu's plates, a box a row of it can hold.
+    /// A box a row of the places' menu can hold.
     private static let menuPlate: CGFloat = 22
 
     override init(frame: CGRect) {
@@ -120,8 +104,8 @@ final class PathBar: NSView, NSTextFieldDelegate, ScreenBar {
         return hit === self || hit === leadingEnd ? nil : hit
     }
 
-    /// The folders from the root to the one showing, and the item selected in that one, if any is: the place holding
-    /// it stands for those down to itself, and the crumbs are what lies inside.
+    /// `segments` run from the root to the folder showing. The place holding it stands for those down to itself, and
+    /// the crumbs are what lies inside.
     func show(_ segments: [Segment], selected item: FileEntry?) {
         folder = segments.last?.url
         let inside = segments.dropFirst(Place.start(along: segments.map(\.url), in: places))
@@ -162,8 +146,6 @@ final class PathBar: NSView, NSTextFieldDelegate, ScreenBar {
         needsLayout = true
     }
 
-    /// The place's pop-up: the places, with the keys that go to each, the one holding the folder showing
-    /// checked; then the volumes; then Go to Folder….
     private func showPlaces() {
         guard let folder else { return }
         let builder = MenuBuilder()
@@ -194,15 +176,13 @@ final class PathBar: NSView, NSTextFieldDelegate, ScreenBar {
         rise(builder.menu, from: place.frame.minX - 1, over: place)
     }
 
-    /// Rises from the bar over the pane, its left edge on `x`, as a tile's menu rises from the dock, `pill` lit until it
-    /// closes.
+    /// `popUp` returns once the menu closes, so `pill` is lit until then.
     private func rise(_ menu: NSMenu, from x: CGFloat, over pill: PillButton) {
         pill.isCurrent = true
         menu.popUp(positioning: nil, at: CGPoint(x: x, y: pill.frame.maxY + 2 + menu.size.height), in: self)
         pill.isCurrent = false
     }
 
-    /// "…": the folders it stands for, nearest last, as Finder lists a path.
     private func showFolded() {
         let builder = MenuBuilder()
         for segment in folded {
@@ -221,7 +201,6 @@ final class PathBar: NSView, NSTextFieldDelegate, ScreenBar {
         onTyped?(initial)
     }
 
-    /// ⌘F: the field becomes a search of `scope`.
     func beginSearching(_ initial: String, placeholder: String) {
         begin(.search, initial, placeholder: placeholder, symbol: "magnifyingglass")
         onSearch?(initial)
@@ -241,7 +220,6 @@ final class PathBar: NSView, NSTextFieldDelegate, ScreenBar {
         text.currentEditor()?.selectedRange = NSRange(location: initial.utf16.count, length: 0)
     }
 
-    /// Back to the segments, from typing a path or searching.
     func endTyping() {
         guard mode != .segments else { return }
         mode = .segments
@@ -299,8 +277,7 @@ final class PathBar: NSView, NSTextFieldDelegate, ScreenBar {
         layoutCrumbs(to: end, y: y, hidden: mode != .segments)
     }
 
-    /// Left to right from the margin: the place, then as many folders as fit, the last ones kept and those before them
-    /// folded into "…"; then the item selected, where there is room.
+    /// As many folders as fit, the last ones kept and those before them folded into "…".
     private func layoutCrumbs(to end: CGFloat, y: CGFloat, hidden typing: Bool) {
         let start = CGFloat(PanelMetrics.margin)
         // A chevron and the space either side of it.
@@ -317,7 +294,6 @@ final class PathBar: NSView, NSTextFieldDelegate, ScreenBar {
         while fold < widths.count - 1, total(fold) > end - start { fold += 1 }
         folded = Array(path.prefix(fold))
 
-        // What shows, each with the chevron before it.
         var row: [(view: NSView, width: CGFloat, chevron: NSImageView?)] = [(place, placeWidth, nil)]
         if fold > 0 { row.append((ellipsis, ellipsisWidth, ellipsisChevron)) }
         for (index, crumb) in crumbs.enumerated() where index >= fold {
@@ -328,7 +304,6 @@ final class PathBar: NSView, NSTextFieldDelegate, ScreenBar {
         if selectedEntry != nil, start + used + step + min(selectedWidth, 120) <= end {
             row.append((selected, selectedWidth, selectedChevron))
         }
-        // One weight throughout; the path's end — the item selected, or else the folder — in full colour.
         for pill in [place] + crumbs {
             pill.label.textColor = pill === row.last?.view ? .labelColor : .secondaryLabelColor
         }
@@ -359,9 +334,8 @@ final class PathBar: NSView, NSTextFieldDelegate, ScreenBar {
     }
 }
 
-/// The place a path starts from, as one pill as tall as the crumbs. Its plate stands in a square the pill's height on the
-/// glyph line and its name starts where that ends, as a row's does; the pill starts further out, on the margin, since its
-/// end curves away from the plate. A new place lands on a small spring.
+/// Its plate is centred on the glyph line and its name starts where a row's does. The pill starts further out, on the
+/// margin, since its end curves away from the plate.
 @MainActor
 private final class PlaceButton: PillButton {
     /// What an 18 pt plate is drawn in.
@@ -405,7 +379,6 @@ private final class PlaceButton: PillButton {
 }
 
 extension Place {
-    /// One of Finder's Locations — a disk, a server, Network: the pop-up's second section.
     var isLocation: Bool {
         switch kind {
         case .volume, .server, .network: true
@@ -428,7 +401,6 @@ extension Place {
         }
     }
 
-    /// What says which place this is, on its plate.
     var color: IconColor {
         switch kind {
         case .home: IconColor(.blue)

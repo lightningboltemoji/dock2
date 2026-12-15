@@ -1,6 +1,6 @@
 //! Plugins' native code in MAP_JIT memory, the one memory `allow-jit` lets become executable under the
 //! hardened runtime. A compiled module is copied in once, by the one function `jit-write-allowlist` lets
-//! write there, and wasmtime runs only code that lies in such memory (`.agents/IMPLEMENTATION.md` §11).
+//! write there, and wasmtime runs only code that lies in such memory.
 
 use std::ffi::{c_int, c_void};
 use std::ptr::NonNull;

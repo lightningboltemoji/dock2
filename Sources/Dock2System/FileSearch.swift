@@ -2,8 +2,6 @@ import CoreServices
 import Dock2Core
 import Foundation
 
-/// The Spotlight index, through `MDQuery` ([file search](product/search/files.md)). Queries run on a queue of
-/// their own and are capped; a search is cancelled by dropping its token.
 public final class FileSearch: Sendable {
     public struct Hit: Sendable, Equatable {
         public let path: String

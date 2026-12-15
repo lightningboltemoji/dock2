@@ -3,8 +3,8 @@ import Dock2Core
 import Dock2System
 import QuickLookThumbnailing
 
-/// What a drop does ([files](product/files/README.md#drag-and-drop)): within one volume it moves and ⌥
-/// makes it a copy; across volumes it copies and ⌘ makes it a move, as in Finder.
+/// Within one volume a drop moves and ⌥ makes it a copy; across volumes it copies and ⌘ makes it a move, as in
+/// Finder.
 @MainActor
 enum DropRule {
     static func moves(_ urls: [URL], to folder: URL, allowed: NSDragOperation) -> Bool {
@@ -19,7 +19,7 @@ enum DropRule {
         info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
     }
 
-    /// Nothing dropped into itself, or where it already is, or anywhere not a folder: a server, Network.
+    /// Nothing into itself or what it holds, nor anywhere not a folder: a server, Network.
     static func accepts(_ urls: [URL], into folder: URL) -> Bool {
         folder.isFileURL && !urls.isEmpty && !urls.contains { folder.canonical == $0.canonical || folder.path.hasPrefix($0.path + "/") }
     }
@@ -38,9 +38,6 @@ enum ColumnKey {
     case path(String)
 }
 
-/// Files' columns ([files](product/files/README.md#layout)), Finder's column view on the pane's grid: rows on a
-/// 28pt pitch, an 18pt icon on the margin, 13pt names past it; then the preview. They scroll to keep the current one
-/// in view and by a wheel or a swipe, with no scroller: columns out of sight fade at the edge they are past.
 @MainActor
 final class ColumnsView: NSView {
     static let columnWidth = FilesLayout.columnWidth
@@ -50,7 +47,6 @@ final class ColumnsView: NSView {
     private let strip = NSView()
     private(set) var columns: [ColumnView] = []
     let preview = PreviewView()
-    /// ⌘F's results, in the columns' place.
     let results = ColumnView()
     private var isSearching = false
 
@@ -58,15 +54,11 @@ final class ColumnsView: NSView {
     var onKey: ((Int, ColumnKey) -> Bool)?
     var onOpen: ((Int, FileEntry) -> Void)?
     var onRename: ((FileEntry) -> Void)?
-    /// Items dropped into a folder, to move or copy there.
     var onDrop: (([URL], URL, _ moving: Bool) -> Void)?
-    /// A problem's button, pressed.
     var onRemedy: ((FileProblem) -> Void)?
-    /// The button under a column's message — Allow Access…, Try Again, Connect As… — pressed, with its folder.
     var onMessageButton: ((URL) -> Void)?
-    /// A row's ⏏, pressed.
     var onEject: ((FileEntry) -> Void)?
-    /// A right-click in a column, on an item or between them: its menu.
+    /// A right-click's menu; nil is between items.
     var onMenu: ((Int, FileEntry?) -> NSMenu?)?
 
     override init(frame: CGRect) {
@@ -92,8 +84,7 @@ final class ColumnsView: NSView {
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    /// One column per listing, the preview after them when it has something to show.
-    /// ⌘F's results beside the preview, in place of the columns; nil for the columns again.
+    /// ⌘F's results in place of the columns; nil brings the columns back.
     func showResults(_ listing: ColumnView.Listing?, preview item: PreviewView.Item?) {
         isSearching = listing != nil
         scroll.isHidden = isSearching
@@ -250,7 +241,6 @@ final class ColumnsView: NSView {
         columns.contains { $0.cancelEditing() }
     }
 
-    /// Where a menu for a column's selection opens: beside its row, or at the column's top.
     func anchor(for index: Int, selection: URL?) -> (view: NSView, point: CGPoint) {
         guard columns.indices.contains(index) else { return (self, CGPoint(x: 20, y: bounds.maxY - 20)) }
         let column = columns[index]
@@ -261,8 +251,6 @@ final class ColumnsView: NSView {
     }
 }
 
-/// One folder's items: Finder's rows, the selection a rounded band — the accent colour in the column with
-/// the keys, grey in the ones before it.
 @MainActor
 final class ColumnView: NSView, NSTableViewDataSource, NSTableViewDelegate {
     struct Listing {
@@ -271,7 +259,7 @@ final class ColumnView: NSView, NSTableViewDataSource, NSTableViewDelegate {
         var selection: [URL]
         /// Shown in place of the items — a place macOS keeps closed, an error — or beneath them, about them.
         var message: String?
-        /// Beside each name, where it is: for search's results.
+        /// Beside each name, where it is.
         var details: [URL: String] = [:]
         /// Beneath a name, what could not be done to it.
         var problems: [URL: FileProblem] = [:]
@@ -388,7 +376,6 @@ final class ColumnView: NSView, NSTableViewDataSource, NSTableViewDelegate {
         if let folder { onMessageButton?(folder) }
     }
 
-    /// Slides out from the column it opened from, and fades up; under Reduce Motion it only fades.
     func arrive() {
         let fade = CABasicAnimation(keyPath: "opacity")
         fade.fromValue = 0
@@ -499,7 +486,7 @@ final class ColumnView: NSView, NSTableViewDataSource, NSTableViewDelegate {
         }
     }
 
-    /// Esc while renaming: the old name stays. False when nothing was being renamed.
+    /// False when nothing was being renamed.
     func cancelEditing() -> Bool {
         guard let row = editingRow, let cell = table.view(atColumn: 0, row: row, makeIfNecessary: false) as? FileCell else { return false }
         cell.cancelEditing()
@@ -541,15 +528,13 @@ final class ColumnView: NSView, NSTableViewDataSource, NSTableViewDelegate {
         entries[row].url.isFileURL ? entries[row].url as NSURL : nil
     }
 
-    /// Onto a folder's row, into that folder; anywhere else, into this column's.
     private func target(_ tableView: NSTableView, row: Int, operation: NSTableView.DropOperation) -> URL? {
         if operation == .on, entries.indices.contains(row), entries[row].isFolder { return entries[row].url }
         tableView.setDropRow(-1, dropOperation: .on)
         return isClosed ? nil : folder
     }
 
-    /// The folder a drag is held over, and the wait before it opens: Finder's spring-loading, which a
-    /// table's own drag handling never offers. The system's delay and its switch apply.
+    /// A table's own drag handling never springs a folder open, so the column times it.
     private var springRow: Int?
     private var spring: DispatchWorkItem?
 
@@ -594,8 +579,8 @@ final class ColumnView: NSView, NSTableViewDataSource, NSTableViewDelegate {
     }
 }
 
-/// A column's scroll view: up and down are its own, and a gesture that sets off sideways goes on whole to the strip.
-/// Seeing every event costs AppKit's responsive scrolling, which would track a gesture's later events past this.
+/// A gesture that sets off sideways goes on whole to the strip. Seeing every event costs AppKit's responsive
+/// scrolling, which would track a gesture's later events past this.
 @MainActor
 private final class ColumnScrollView: OverlayScrollView {
     /// Which way the gesture under way set off; nil until it moves.
@@ -613,11 +598,10 @@ private final class ColumnScrollView: OverlayScrollView {
     }
 }
 
-/// The table in a column: the keys Finder gives meaning to go to Files; ↑ ↓ and type-select stay its own.
+/// The keys Finder gives meaning to go to Files; ↑ ↓ and type-select stay the table's.
 @MainActor
 final class ColumnTable: NSTableView {
     var onKey: ((ColumnKey) -> Bool)?
-    /// A drag left the table: no folder is held over any more.
     var onDragExit: (() -> Void)?
     /// A click on what is already selected, which leaves the selection as it was: Finder still takes it as a
     /// selection, closing the columns past it.
@@ -710,8 +694,6 @@ final class ColumnTable: NSTableView {
     override func moveRight(_ sender: Any?) {}
 }
 
-/// The selection, a rounded band let down through the pane to the ground, and a little past it while the table has
-/// the keys. A row a menu is open for is outlined in the band's place.
 @MainActor
 private final class SelectionRowView: NSTableRowView {
     var isOutlined = false {
@@ -724,7 +706,6 @@ private final class SelectionRowView: NSTableRowView {
         super.init(frame: frame)
         inset.cornerRadius = FilesLayout.bandRadius
         inset.isHidden = true
-        // Beneath the cells, which the table adds over it.
         addSubview(inset, positioned: .below, relativeTo: nil)
     }
 
@@ -760,7 +741,6 @@ private final class SelectionRowView: NSTableRowView {
     override var interiorBackgroundStyle: NSView.BackgroundStyle { .normal }
 }
 
-/// A row: the icon, the name, and a › for a folder; a cloud for an item not on this Mac; ⏏ for one that ejects.
 @MainActor
 private final class FileCell: NSTableCellView, NSTextFieldDelegate {
     static let identifier = NSUserInterfaceItemIdentifier("file")
@@ -872,7 +852,6 @@ private final class FileCell: NSTableCellView, NSTextFieldDelegate {
 
     private var editing: ((String?) -> Void)?
 
-    /// Renaming in place, the name up to its extension selected, as Finder does.
     func beginEditing(done: @escaping (String?) -> Void) {
         editing = done
         name.isEditable = true
@@ -907,7 +886,6 @@ private final class FileCell: NSTableCellView, NSTextFieldDelegate {
         let inset = FilesLayout.contentInset, nameX = Self.nameX, trailing = Self.trailing, side = FilesLayout.iconSize
         icon.frame = CGRect(x: inset, y: line.midY - side / 2, width: side, height: side)
         let nameHeight = name.intrinsicContentSize.height
-        // A result's folder takes up to two fifths of the row, its name the rest.
         let fitting = detail.sizeThatFits(NSSize(width: CGFloat.greatestFiniteMagnitude, height: line.height)).width
         let detailWidth = detail.isHidden || detail.stringValue.isEmpty ? 0 : min(fitting.rounded(.up) + 2, (bounds.width - nameX - trailing) * 0.4)
         let ejectWidth: CGFloat = eject.isHidden ? 0 : 20
@@ -917,7 +895,6 @@ private final class FileCell: NSTableCellView, NSTextFieldDelegate {
         detail.frame = CGRect(x: bounds.width - trailing - detailWidth, y: line.midY - detailHeight / 2, width: detailWidth, height: detailHeight)
         accessory.frame = CGRect(x: bounds.width - inset - 10, y: line.midY - 6, width: 10, height: 12)
         guard let problem else { return }
-        // Beneath the name: the problem in up to two lines, then its remedy.
         let textHeight = Self.textHeight(problem.message, width: bounds.width - Self.problemInset)
         problemText.frame = CGRect(x: nameX, y: line.minY - textHeight, width: bounds.width - Self.problemInset, height: textHeight)
         let remedySize = remedy.fittingSize
@@ -940,14 +917,11 @@ private final class FileCell: NSTableCellView, NSTextFieldDelegate {
         return min(fitted.rounded(.up), 2 * line) + 4
     }
 
-    /// What a problem adds to its row.
     static func problemHeight(_ problem: FileProblem, width: CGFloat) -> CGFloat {
         textHeight(problem.message, width: width - problemInset) + (FilesScreen.title(of: problem.remedy) == nil ? 4 : remedyHeight + 4)
     }
 }
 
-/// The last column: a file's thumbnail, its name, what it is and how big, then its dates, as Finder's
-/// preview lays them out; a folder's count; how many are selected.
 @MainActor
 final class PreviewView: NSView {
     enum Item {
@@ -963,7 +937,6 @@ final class PreviewView: NSView {
     private let name = NSTextField(wrappingLabelWithString: "")
     private let summary = NSTextField(labelWithString: "")
     private let rule = CALayer()
-    /// Each a label on the left and its value on the right.
     private var info: [(label: NSTextField, value: NSTextField)] = []
     private var item: Item?
     private var request: QLThumbnailGenerator.Request?

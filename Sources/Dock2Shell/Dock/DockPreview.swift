@@ -1,9 +1,8 @@
 import AppKit
 import Dock2Core
 
-/// A still picture of a dock — its glass, its tiles — laid out as the stage would, centred in the view, over
-/// a gradient so the glass has something to be glass over. Not the desktop picture: AppKit reports a
-/// fallback image for the system's own wallpapers, not the one showing.
+/// Over a gradient, not the desktop picture: AppKit reports a fallback image for the system's own wallpapers, not
+/// the one showing.
 @MainActor
 final class DockPreview: NSView {
     private let desktop = CAGradientLayer()

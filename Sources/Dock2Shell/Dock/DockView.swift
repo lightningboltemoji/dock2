@@ -1,25 +1,20 @@
 import AppKit
 import Dock2Core
 
-/// What the dock wants of whoever handles drags on it.
 @MainActor
 protocol DockDragHandler: AnyObject {
-    /// Whether the tile in `slot` can be picked up.
     func canDrag(slot: Int) -> Bool
-    /// A drag of the tile in `slot` began.
     func dragBegan(slot: Int)
     /// A drag from anywhere is over the dock at `point` (stage coordinates), carrying `pasteboard`; the
     /// operation it would get.
     func dragMoved(to point: CGPoint?, pasteboard: NSPasteboard, isTile: Bool) -> NSDragOperation
     /// The drag was released over the dock; whether it was taken.
     func dropped(at point: CGPoint, pasteboard: NSPasteboard, isTile: Bool) -> Bool
-    /// A tile drag ended; `offTheDock` when it ended away from the dock.
     func tileDragEnded(offTheDock: Bool)
 }
 
-/// The dock's content over the platter's glass, or on Snow Leopard's shelf: icons, dots, numbers and separators where
-/// `DockLayout` puts them, in the stage's coordinates. It reports the pointer — hover, clicks, menus, drags —
-/// and decides nothing. It draws nothing itself: its layers live in the glass's overlay.
+/// It reports the pointer — hover, clicks, menus, drags — and decides nothing. It draws nothing itself: its layers
+/// live in the glass's overlay.
 @MainActor
 final class DockView: NSView, NSDraggingSource {
     struct Tile: Equatable {
@@ -182,7 +177,6 @@ final class DockView: NSView, NSDraggingSource {
     /// Counts `show`s, so the end of one superseded by a later one does nothing.
     private var shows = 0
 
-    /// The tiles on the puck.
     private var sidelined: Set<TileKind> {
         guard let layout else { return [] }
         return Set(items.indices.compactMap { layout.isSidelined($0) ? items[$0].tileKind : nil })
@@ -298,7 +292,6 @@ final class DockView: NSView, NSDraggingSource {
         icon.add(lift, forKey: "lift")
     }
 
-    /// Fades `layer` to `opacity` over `motion` from however it shows now, or at once for none.
     private static func fade(_ layer: CALayer, to opacity: Float, motion: Motion?) {
         guard layer.opacity != opacity else { return }
         let from = (layer.presentation() ?? layer).opacity
@@ -406,8 +399,6 @@ final class DockView: NSView, NSDraggingSource {
 
     // MARK: - Accessibility
 
-    /// The tiles as dock items, the system Dock's way: VoiceOver lists them, presses them, opens their menus.
-    /// The puck's are a group after them.
     private func makeElements() {
         guard let layout else { return }
         let group = layout.puck.map { puck in
@@ -461,7 +452,6 @@ final class DockView: NSView, NSDraggingSource {
         bouncing ? icon.startBouncing(height: height) : icon.stopBouncing()
     }
 
-    /// Auto-hide: slides everything down by `offset`, over `motion`.
     func slide(by offset: CGFloat, motion: Motion?) {
         Motion.perform(motion) {
             content.transform = CATransform3DMakeTranslation(0, -offset, 0)
@@ -535,7 +525,6 @@ final class DockView: NSView, NSDraggingSource {
         }
     }
 
-    /// The number each tile is showing.
     var numbered: [TileKind: Int] {
         guard showsNumbers, let layout else { return [:] }
         let row = items.prefix(layout.rowCount).map(\.tileKind)

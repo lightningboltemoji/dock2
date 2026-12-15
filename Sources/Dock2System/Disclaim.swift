@@ -1,8 +1,8 @@
 import Darwin
 
-/// A child that answers to macOS for itself ([commands](product/plugins/permissions.md#commands)). Spawned
-/// plainly, a program is held responsible to the app at the top of its parents, so it would carry dock2's
-/// Accessibility, Full Disk Access and Screen Recording. Private API, looked up by name: without it, nothing runs.
+/// A child that answers to macOS for itself. Spawned plainly, a program is held responsible to the app at the
+/// top of its parents, so it would carry dock2's Accessibility, Full Disk Access and Screen Recording. Private
+/// API, looked up by name: without it, nothing runs.
 public enum Disclaim {
     private typealias SetDisclaim = @convention(c) (UnsafeMutablePointer<posix_spawnattr_t?>, CBool) -> Int32
     private typealias Responsible = @convention(c) (pid_t) -> pid_t

@@ -2,7 +2,7 @@ import CoreGraphics
 import Testing
 @testable import Dock2Core
 
-/// The panel's grid ([visual](product/visual.md#layout)): what holds however its numbers are tuned.
+/// The panel's grid: what holds however its numbers are tuned.
 struct PanelGridTests {
     /// Every measure on the pane, from its edge; the ground's rim, outside it, is tuned by eye, and the corners follow
     /// from the layers' insets.

@@ -134,7 +134,6 @@ public final class SettingsStore {
 
     // MARK: Icons
 
-    /// `[icons]` as the file now says it ([icons](product/icons.md#the-file)).
     public var icons: TileIcons {
         _ = revision
         return reading.icons

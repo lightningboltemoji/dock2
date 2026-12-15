@@ -2,8 +2,8 @@ import AppKit
 import QuartzCore
 
 /// The screen above a line, mirrored below it live: a backdrop over both, its capture shifted by a ramp
-/// (`displacementMap`) so each row below shows the row as far above. Private Core Animation, as the glass is
-/// (IMPLEMENTATION.md §3). It captures what is beneath it in the window too, so it goes under dock2's own.
+/// (`displacementMap`) so each row below shows the row as far above. It captures what is beneath it in the window
+/// too, so it goes under dock2's own.
 @MainActor
 final class ScreenMirror {
     static let isAvailable = [PrivateType.backdropLayer, .displacementMap].allSatisfy(\.exists)

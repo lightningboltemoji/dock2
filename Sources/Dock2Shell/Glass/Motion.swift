@@ -1,9 +1,8 @@
 import Dock2Core
 import QuartzCore
 
-/// A duration and a timing curve, ready for Core Animation: one of the system Dock's measured motions, or
-/// dock2's own entrance (`EntryMotion`). Or springs, which the animations made explicitly (`animation`) take
-/// instead; implicit ones cannot spring, and keep to the curve over the duration.
+/// Springs are taken only by the animations made explicitly (`animation`): implicit ones cannot spring, and keep to
+/// the curve over the duration.
 struct Motion: Sendable {
     var duration: CFTimeInterval
     var curve: DockMotion.Curve
@@ -90,7 +89,6 @@ struct Motion: Sendable {
         return changes()
     }
 
-    /// Runs `changes` inside a transaction animating with this motion, or with no animation for nil.
     static func perform(_ motion: Motion?, _ changes: () -> Void) {
         CATransaction.begin()
         if let motion {

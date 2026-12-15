@@ -1,7 +1,7 @@
 import Dock2Core
 import Foundation
 
-/// What could not be done to an item, in words, and what would let it ([operations](product/files/operations.md#errors)).
+/// What could not be done to an item, in words, and what would let it.
 public struct FileProblem: Sendable, Equatable {
     public enum Remedy: Sendable, Equatable {
         /// macOS's privacy rules kept dock2 out, and Full Disk Access would let it in.
@@ -41,7 +41,6 @@ public struct FileProblem: Sendable, Equatable {
         (try? FileManager.default.attributesOfItem(atPath: url.path)[.immutable] as? Bool) == true
     }
 
-    /// The error's domain and code, then its underlying error's, and so on.
     private static func codes(_ error: Error) -> [(String, Int)] {
         var codes: [(String, Int)] = []
         var next: NSError? = error as NSError

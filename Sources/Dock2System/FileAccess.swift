@@ -1,7 +1,7 @@
 import AppKit
 import Dock2Core
 
-/// What macOS lets dock2 see of the user's files ([access](product/files/access.md)).
+/// What macOS lets dock2 see of the user's files.
 public enum FileAccess {
     public static let protectedFolders = ["Desktop", "Documents", "Downloads"].map {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent($0, isDirectory: true)
@@ -24,8 +24,8 @@ public enum FileAccess {
 
     private static let lastProbe = Box<(Bool, Date)?>(nil)
 
-    /// An answer to the ask ([access](product/files/access.md#the-ask)), wherever it was asked: recorded, then
-    /// done — System Settings opened, or macOS's prompt for each folder raised.
+    /// An answer to the ask for access, wherever it was asked: recorded, then done — System Settings opened, or
+    /// macOS's prompt for each folder raised.
     @MainActor
     public static func answer(_ choice: FileAccessChoice, settings: SettingsStore, folders done: @escaping @Sendable ([URL]) -> Void = { _ in },
                               granted: (@MainActor () -> Void)? = nil) {
@@ -170,7 +170,6 @@ public enum FileAccess {
     /// Spotlight's settings, where its Search Privacy list takes folders out of the index for every app.
     public static let spotlightPane = URL(string: "x-apple.systempreferences:com.apple.Spotlight-Settings.extension")!
 
-    /// Privacy & Security → Files and Folders.
     public static let filesAndFoldersPane = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")!
 
     /// Whether macOS lets dock2 into `folder` now: opened, not listed. Off the main thread: for a folder macOS
@@ -181,7 +180,6 @@ public enum FileAccess {
         return true
     }
 
-    /// Privacy & Security → Full Disk Access.
     public static let fullDiskAccessPane = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!
 
     /// Lists each protected folder on a background queue, which raises macOS's prompt for each one not yet

@@ -429,7 +429,6 @@ pub struct StorageList {
 }
 
 impl StorageList {
-    /// Every key.
     pub fn all() -> Self {
         Self::default()
     }
@@ -451,7 +450,6 @@ impl StorageList {
         self.reverse = true;
         self
     }
-    /// Keys without their values.
     pub fn keys_only(mut self) -> Self {
         self.keys_only = true;
         self
@@ -930,7 +928,6 @@ mod tests {
         );
     }
 
-    /// Storage's answers as dock2 writes them.
     #[test]
     fn storage_events_read_as_dock2_writes_them() {
         let listed: Event =

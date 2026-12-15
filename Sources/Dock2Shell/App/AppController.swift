@@ -4,19 +4,14 @@ import Dock2Plugins
 import Dock2System
 import SwiftUI
 
-/// The app: the first launch if it has not run, then the guard, the takeovers the settings ask for, and the
-/// stage; everything given back on the way out.
 @MainActor
 public final class AppController: NSObject, NSApplicationDelegate {
     private let lock: InstanceLock
     private let settings: SettingsStore
     private let guardKeeper = GuardKeeper()
     private let running = RunningApps()
-    /// The running apps' windows, and what the hidden system Dock shows — badges, minimised windows —
-    /// through Accessibility.
     private let windows = AppWindows()
     private let dockItems = SystemDockItems()
-    /// Every app's icon as dock2 shows it, the user's own among them (`[icons]`).
     private let apps = AppDirectory(picture: PictureIconImage.image,
                                     filesTile: { IconImages.plated(symbol: "folder", color: .violet, size: 128) })
     private let catalog = AppCatalog()
@@ -36,7 +31,6 @@ public final class AppController: NSObject, NSApplicationDelegate {
     private var interaction: InteractionController?
     private var pointer: PointerMonitor?
     private var observations: [SettingsObservation] = []
-    /// The control socket other processes drive dock2 through (`ControlRouter`).
     private var control: ControlServer?
     private var router: ControlRouter?
     private var settingsWindow: SettingsWindowController?
@@ -104,7 +98,6 @@ public final class AppController: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// dock2 proper: the guard, then the takeovers, then the stage.
     private func start() {
         guard stage == nil, let takeovers else { return }
         // The guard first, so there is never a moment something is taken over and nothing will give it back.
@@ -172,7 +165,6 @@ public final class AppController: NSObject, NSApplicationDelegate {
         let builtIn: [SearchSource] = [CalculatorSource(), AppsSource(catalog: catalog, running: running, usage: usage), CommandsSource(usage: usage),
                                        PluginCommandsSource(store: pluginStore, usage: usage),
                                        ClipboardSource(clipboard: clipboard, settings: settings), FilesSource(settings: settings)]
-        // A section for each plugin that answers search, in the order they are installed.
         let withPlugins = { [weak plugins, settings] () -> [SearchSource] in
             guard let plugins else { return builtIn }
             let answering = pluginStore.plugins.filter { $0.manifest.results != nil }.ordered(by: settings[Settings.pluginOrder])
@@ -288,8 +280,8 @@ public final class AppController: NSObject, NSApplicationDelegate {
 
     // MARK: - The first launch
 
-    /// The first launch's sequence. On a first run its last page copies the system Dock and starts dock2;
-    /// run again from Settings it applies only the choices, and shows dock2's own dock.
+    /// On a first run the last page copies the system Dock and starts dock2; run again from Settings it applies only
+    /// the choices, and shows dock2's own dock.
     private func showFirstLaunch(firstRun: Bool) {
         guard onboarding == nil, let takeovers else { return }
         let system = SystemDockSettings.read(takeovers.usersDockPreference)
@@ -347,8 +339,7 @@ public final class AppController: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Open at login is the config file's to say, applied at every launch and on every change, both ways. A run
-    /// from `.build` has no bundle to register.
+    /// A run from `.build` has no bundle to register.
     private func applyLoginItem() {
         guard Bundle.main.bundleIdentifier == Dock2Identity.bundleIdentifier else { return }
         let wanted = settings[Settings.openAtLogin]
@@ -404,7 +395,6 @@ public final class AppController: NSObject, NSApplicationDelegate {
         if policy == .regular { NSApp.activate(ignoringOtherApps: true) }
     }
 
-    /// The last day of dock2's log, in `~/Library/Logs/dock2`, shown in Finder.
     private static func collectLogs() {
         let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/dock2")
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

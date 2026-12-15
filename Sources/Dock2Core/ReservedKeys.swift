@@ -1,5 +1,5 @@
-/// The ⌘ chords dock2 and Files give meaning to ([keyboard](product/keyboard.md)), by Carbon key code: what a
-/// global shortcut set on one of them takes away, which Settings says when it is set.
+/// The ⌘ chords dock2 and Files give meaning to, by Carbon key code: what a global shortcut set on one of
+/// them takes away, which Settings says when it is set.
 public enum ReservedKeys {
     private static let c = KeyChord.command, s = KeyChord.shift, o = KeyChord.option
 

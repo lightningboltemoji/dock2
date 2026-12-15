@@ -1,8 +1,8 @@
 import AppKit
 
-/// Where the pointer is, from a global mouse monitor (other apps' events) and a local one (dock2's own) —
-/// neither needs a permission. Moves and drags only: no clicks, no keys. While a menu is up it hands the menu what it
-/// hears, since a menu tracks the pointer from the moves sent to its app, and dock2, never active, is sent only some.
+/// A global mouse monitor (other apps' events) and a local one (dock2's own), neither of which needs a permission.
+/// While a menu is up it hands the menu what it hears, since a menu tracks the pointer from the moves sent to its app,
+/// and dock2, never active, is sent only some.
 @MainActor
 final class PointerMonitor {
     private var monitors: [Any] = []

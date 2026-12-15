@@ -34,12 +34,10 @@ public struct PluginChoices: Equatable, Sendable {
         return choices
     }
 
-    /// Whether it may use `capability`: declared, and not revoked.
     public func grants(_ capability: PluginCapability, in manifest: PluginManifest) -> Bool {
         manifest.capabilities.declares(capability) && !revoked.contains(capability)
     }
 
-    /// What it holds: what it declares, less what was revoked.
     public func granted(in manifest: PluginManifest) -> [PluginCapability] {
         manifest.capabilities.declared.filter { !revoked.contains($0) }
     }

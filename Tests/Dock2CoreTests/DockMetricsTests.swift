@@ -6,7 +6,6 @@ import Testing
 /// four more applications, the separator and the Trash. Top-left origin, as AX reports it.
 private struct Measured: CustomTestStringConvertible {
     let tileSize: Double
-    /// The list's x, y, width and height.
     let list: (x: Double, y: Double, width: Double, height: Double)
     let firstTileX: Double
     let tile: (width: Double, height: Double)

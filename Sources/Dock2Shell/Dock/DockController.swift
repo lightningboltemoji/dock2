@@ -2,9 +2,6 @@ import AppKit
 import Dock2Core
 import Dock2System
 
-/// The dock on the stage. It composes the tiles from the settings, the running apps and the system Dock's
-/// minimised windows (`DockModel`), lays them out, and turns what the pointer does on them — clicks, menus, drags —
-/// into actions.
 @MainActor
 final class DockController: DockDragHandler {
     private let stage: Stage
@@ -34,7 +31,6 @@ final class DockController: DockDragHandler {
     private(set) var ring: TileKind?
     private var pointerOnDock = false
 
-    /// What is being dragged over the dock, and where it would land.
     private struct Drag {
         enum Payload { case tile(TileKind), apps([AppRef]), files([URL]) }
         var payload: Payload
@@ -420,8 +416,6 @@ final class DockController: DockDragHandler {
         dockItems.watch(autoHide.isShown)
     }
 
-    /// The Dock's items are matched to the apps' windows again, and the dock reshaped if a tile came, went
-    /// or changed how it is drawn.
     private func windowsChanged() {
         let now = Date()
         windowMatch.update(items: dockItems.minimised.map { .init(id: $0.id, title: $0.title) },
@@ -443,7 +437,6 @@ final class DockController: DockDragHandler {
         for case .tile(let tile) in view.items { view.setBadge(badge(of: tile.kind), for: tile.kind) }
     }
 
-    /// An app's badge, on its own tile.
     private func badge(of kind: TileKind) -> String? {
         switch kind {
         case .app(let app): dockItems.badges[app]
@@ -451,7 +444,6 @@ final class DockController: DockDragHandler {
         }
     }
 
-    /// The running app with this process: its name and icon.
     private func entry(of pid: pid_t) -> AppDirectory.Entry? {
         running.apps.first { $0.pid == pid }.flatMap { apps.entry($0.ref) }
     }
@@ -474,7 +466,6 @@ final class DockController: DockDragHandler {
 
     // MARK: - The pointer
 
-    /// The pointer moved to `point`, over the window numbered `window` (`PointerMonitor`).
     func pointerMoved(to point: CGPoint, over window: Int) {
         // Hover follows the monitor, not a tracking area: dock2 is never the active app, so AppKit hands a
         // tracking area only some of the moves.
@@ -568,7 +559,6 @@ final class DockController: DockDragHandler {
         return true
     }
 
-    /// The ringed tile's menu, at the tile.
     func popUpRingedMenu() {
         guard let ring, let layout, let slot = view.items.firstIndex(where: { $0.tileKind == ring }),
               let menu = menu(for: slot) else { return }
@@ -678,7 +668,6 @@ final class DockController: DockDragHandler {
         }
     }
 
-    /// Files' operations, shown on the Files tile ([dock](product/dock.md#tiles)).
     func setFilesProgress(_ progress: Double?) {
         view.setProgress(progress, .files)
     }

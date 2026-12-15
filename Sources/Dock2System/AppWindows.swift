@@ -26,7 +26,6 @@ public final class AppWindows: @unchecked Sendable {
     /// The standard and minimised windows of the apps watched: app by app, as `watch` ordered them, then as
     /// each app lists them.
     @MainActor public private(set) var windows: [Window] = []
-    /// `windows` changed.
     @MainActor public var onChange: (() -> Void)?
 
     private let thread = RunLoopThread(name: "zip.tanner.dock2.windows")

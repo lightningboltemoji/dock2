@@ -2,8 +2,6 @@ import AppKit
 import Dock2Core
 import Quartz
 
-/// Quick Look on the panel's stack ([search](product/search/files.md#actions)): the file at Files' size, the
-/// field dimmed beneath it; Esc goes back.
 @MainActor
 final class QuickLookScreen: Screen {
     private let card: QuickLookCard
@@ -28,8 +26,7 @@ final class QuickLookScreen: Screen {
     }
 }
 
-/// A file's Quick Look on the pane, as a card: it draws up to its own edges, where the pane's corners would cut it. Fills
-/// the view it is given, which may start empty and grow.
+/// A card, since Quick Look draws up to its own edges, where the pane's corners would cut it.
 @MainActor
 final class QuickLookCard: NSView {
     private let card = NSView()

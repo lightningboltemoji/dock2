@@ -98,7 +98,6 @@ enum IconFixtures {
         await withCheckedContinuation { done in files.onChange = { done.resume() } }
     }
 
-    /// Waits up to five seconds for `condition`.
     static func until(_ condition: () -> Bool) async throws {
         for _ in 0..<250 where !condition() { try await Task.sleep(for: .milliseconds(20)) }
     }

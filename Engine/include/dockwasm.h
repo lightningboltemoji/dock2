@@ -1,5 +1,3 @@
-// dockwasm — dock2's plugin engine: a narrow C ABI over wasmtime, shaped like the plugin actor model.
-// Implemented in src/lib.rs; driven by Sources/Dock2Plugins/PluginEngine.swift.
 #ifndef DOCKWASM_H
 #define DOCKWASM_H
 

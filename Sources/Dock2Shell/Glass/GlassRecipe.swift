@@ -2,9 +2,8 @@ import CoreGraphics
 import Dock2Core
 import Foundation
 
-/// The numbers behind one glass: the `glassBackground` filter's inputs, how smoothly its shapes merge,
-/// and the rims over it. The Dock's glasses were fitted against the real Dock, in each appearance; the pane starts
-/// from what AppKit gives a search field.
+/// The Dock's glasses were fitted against the real Dock, in each appearance; the pane starts from what AppKit gives a
+/// search field.
 struct GlassRecipe {
     /// Keyed by the filter's input names. Inputs not named keep the filter's defaults.
     var filter: [GlassInput: Any]

@@ -1,8 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// What the search field is while nothing is typed, and how it turns into the field as something is
-/// ([panel](../../.agents/product/panel.md#the-fields-form)).
+/// What the search field is while nothing is typed, and how it turns into the field as something is.
 public enum FieldForm: String, Sendable, CaseIterable, Codable {
     /// Spotlight's: the field itself, empty.
     case capsule

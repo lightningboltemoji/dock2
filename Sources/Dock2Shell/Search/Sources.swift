@@ -14,8 +14,7 @@ protocol SearchSource: AnyObject {
 
 typealias SearchCancel = () -> Void
 
-/// fend's answer to a query that asks something ([search](product/search/README.md#the-calculator)), worked
-/// out off the main thread within the first frame's budget.
+/// fend's answer to a query that asks something, worked out off the main thread within the first frame's budget.
 @MainActor
 final class CalculatorSource: SearchSource {
     let section = SectionID.calculator
@@ -42,8 +41,6 @@ final class CalculatorSource: SearchSource {
     }
 }
 
-/// The app catalog and the running apps ([apps](product/search/apps.md)). Running first, then dock2's own
-/// opens, then the system's use count.
 @MainActor
 final class AppsSource: SearchSource {
     let section = SectionID.apps
@@ -83,15 +80,14 @@ final class AppsSource: SearchSource {
     static func id(_ app: AppRef) -> String { "app:\(app.identity)" }
 }
 
-/// dock2's own commands.
 @MainActor
 final class CommandsSource: SearchSource {
     struct Command {
         let id: String
         let title: String
         let symbol: String
-        /// What its symbol stands on ([visual](product/visual.md#icons-among-apps)): violet for what is about dock2
-        /// itself, a colour of its own for what dock2 does, red to quit.
+        /// What its symbol stands on: violet for what is about dock2 itself, a colour of its own for what dock2 does, red
+        /// to quit.
         let color: IconColor
         let keywords: [String]
     }
@@ -122,8 +118,6 @@ final class CommandsSource: SearchSource {
     }
 }
 
-/// Clipboard history's entries ([clipboard](product/clipboard.md#finding-it)), by their text or file names,
-/// the newest first.
 @MainActor
 final class ClipboardSource: SearchSource {
     let section = SectionID.clipboard
@@ -210,7 +204,6 @@ final class PluginResultsSource: SearchSource {
     }
 }
 
-/// The Spotlight index ([file search](product/search/files.md)).
 @MainActor
 final class FilesSource: SearchSource {
     let section = SectionID.files

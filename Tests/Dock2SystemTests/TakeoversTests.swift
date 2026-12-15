@@ -99,7 +99,6 @@ private func temporaryDirectory() throws -> URL {
         #expect(system.log.isEmpty && !Takeovers.journalExists(in: directory))
     }
 
-    /// A newer dock2's takeover is kept for it: the journal stays.
     @Test func aNewerDock2sTakeoverOutlivesGivingBack() throws {
         let directory = try temporaryDirectory()
         let newer: [String: Any] = ["version": 2, "takeovers": ["menu-bar": ["hidden": true], "file-viewer": false]]
@@ -175,7 +174,6 @@ private func temporaryDirectory() throws -> URL {
         #expect(system.log == ["restore file-viewer", "restore hot-key.64", "restore system-dock"])
     }
 
-    /// The journal cannot be written: nothing is taken over.
     @Test func anUnwritableJournalChangesNothing() throws {
         let directory = try temporaryDirectory()
         try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: directory.path)
@@ -199,7 +197,7 @@ private func temporaryDirectory() throws -> URL {
         #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).contains { $0.hasPrefix("takeovers-unreadable-") })
     }
 
-    /// The first dock2's journal, `system-dock.plist`, is read and replaced.
+    /// The version 1 journal, `system-dock.plist`, is read and replaced.
     @Test func theFirstVersionsJournalIsReadAndReplaced() throws {
         let directory = try temporaryDirectory()
         let v1: [String: Any] = ["version": 1, "keys": ["autohide": ["value": false], "autohide-delay": [String: Any]()]]

@@ -180,7 +180,6 @@ import Testing
         #expect(copied.map(\.lastPathComponent) == ["one copy.txt"] && asked == 0)
     }
 
-    /// A batch that fails partway is still undone as far as it got.
     @Test func whatABatchDidBeforeItFailedIsUndone() async {
         let ops = operations()
         var error: String?
@@ -202,7 +201,6 @@ import Testing
         #expect(deleted == [root.appendingPathComponent("a/folder").canonical] && names("a").isEmpty)
     }
 
-    /// A folder cannot be replaced by something inside it.
     @Test func aFolderIsNotReplacedByWhatItHolds() async throws {
         let ops = operations()
         let inner = root.appendingPathComponent("a/folder/inner")

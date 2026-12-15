@@ -13,7 +13,7 @@
 
 ## The field and what grows from it
 
-The panel's starting numbers come from Spotlight's on macOS 27, the nearest surface macOS draws: its field, and its growth from 57 to 467 pt in about 235 ms. Everything on the panel stands on one grid (`PanelMetrics`, pinned by `PanelGridTests`), so the field, search's rows, a view and Files line up however they change.
+The panel's starting numbers come from Spotlight's on macOS 27, the nearest surface macOS draws: its field, and its growth from 57 to 467 pt in about 235 ms and back in about 210. Everything on the panel stands on one grid (`PanelMetrics`, pinned by `PanelGridTests`), so the field, search's rows, a view and Files line up however they change.
 
 Grown, the panel is **glass on solid**. A ground of the window's own material fills its shape, and a pane of glass (`GlassRecipe.pane`) lies on it over what grew. The field's strip of the ground stays bare. Content that grows from the field is read, over desktops that move and change, so it stands on something still, and the glass laid on it is what makes it dock2's. The pane has nothing behind it to blur, so it reads by its edge. In the light appearance the ground is shaded 13% below white, so a selection, let down through the pane to the ground (`GroundInset`), has somewhere to go.
 
