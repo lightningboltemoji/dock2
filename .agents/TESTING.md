@@ -44,12 +44,12 @@ Recording, reading a take, measuring, and posting input that `dock2 debug` can't
 
 ## In the VM
 
-Drive the guest with the `macos-vm-testing` skill (`vmt`). Run `tart list` and use the running VM. If none is running, ask; don't start one. `golden-gate-base` is macOS 27, `tahoe-base` macOS 26.
+Drive the guest with the `tart-vm` skill. `golden-gate-base` is macOS 27, `tahoe-base` macOS 26.
 
-- Copy a build in with `tar -C .build/debug -cf - dock2 | tart exec -i <vm> /bin/sh -c 'mkdir -p /tmp/d2 && tar -xf - -C /tmp/d2'`. Run from `/tmp/d2`, it looks for the demo plugin in `/tmp/dev-plugins` and the helpers in `/tmp/helpers`. Copy `.build/dev-plugins` and `.build/helpers` there, or no app draws its own icon.
-- dock2 holds `tart exec` open however it's started, and the exec ending takes dock2 down, after which the guard gives the Dock back. Keep that exec running in the background on the host for as long as dock2 should run, and poll `status`.
-- ⌘space stays with the host. A debugging dock2 in a VM shows a tab on the screen's right edge that summons it, and `tart exec <vm> /tmp/d2/dock2 summon` works from outside.
+- `rsync` `.build/debug/dock2` to the guest's `/tmp/d2/`. Run from `/tmp/d2`, it looks for the demo plugin in `/tmp/dev-plugins` and the helpers in `/tmp/helpers`. Copy `.build/dev-plugins` and `.build/helpers` there, or no app draws its own icon.
+- Start it over ssh with `nohup /tmp/d2/dock2 >/tmp/d2/log 2>&1 </dev/null &`, and poll `status`. It outlives the ssh session. Don't start it with `tart exec`, which it holds open, and which takes it down on ending.
+- ⌘space stays with the host. A debugging dock2 in a VM shows a tab on the screen's right edge that summons it, and `/tmp/d2/dock2 summon` works over ssh.
 - `dock2 debug audit` lists what this macOS lacks of the private API dock2 uses, with no dock2 running.
-- The display follows the VM's window, so take sizes from `debug state`. The pointer counts as a mouse, which shows what a trackpad hides. The paravirtual GPU's glass is near a real Mac's but not equal to it: fit a look on the Mac, and compare two macOS versions in two VMs.
+- A display may follow its VM's window, so take sizes from `debug state`. The pointer counts as a mouse, which shows what a trackpad hides. The paravirtual GPU's glass is near a real Mac's but not equal to it: fit a look on the Mac, and compare two macOS versions in two VMs.
 - These images enforce no code signing, so the hardened runtime refuses nothing there. To see what an entitlement allows, use this Mac and a C program that links `Engine/target/dock2/libdockwasm.a` and is signed as `make app` signs, never dock2 itself.
 - The Swift tests run in a guest too. Build with `swift build --build-tests` and copy over Xcode's `Platforms/MacOSX.platform/Developer/{Library/Frameworks,Library/PrivateFrameworks,usr/lib}`, naming them in `DYLD_FRAMEWORK_PATH` and `DYLD_LIBRARY_PATH`. Run each `.xctest` binary through `swiftpm-testing-helper --test-bundle-path <binary> --testing-library swift-testing <binary>`, and only those `.build/debug` lists, since it can hold bundles of removed targets. Tests find their inputs by `#filePath`, so `config.example.toml`, `Plugins/bitwarden/vectors` and `.build/test-plugins` go at this checkout's own path in the guest.
