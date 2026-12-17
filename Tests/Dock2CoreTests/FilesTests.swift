@@ -262,3 +262,35 @@ import Testing
         #expect(PathInput.isPath("smb://nas/share") && PathInput.isAddress("SMB://nas") && !PathInput.isAddress("/smb://"))
     }
 }
+
+@Suite struct FileInfoTextTests {
+    private let english = Locale(identifier: "en_US")
+
+    /// Finder's own sentence: the bytes, what they take on disk, and for a folder how many items.
+    @Test func aSizeIsSaidAsFinderSaysIt() {
+        #expect(FileInfoText.size(bytes: 12_345, onDisk: 16_384, locale: english) == "12,345 bytes (16 KB on disk)")
+        #expect(FileInfoText.size(bytes: 12_345, onDisk: 16_384, items: 3, locale: english) == "12,345 bytes (16 KB on disk) for 3 items")
+        #expect(FileInfoText.size(bytes: 5, onDisk: 4096, items: 1, locale: english) == "5 bytes (4 KB on disk) for 1 item")
+        #expect(FileInfoText.size(bytes: 0, onDisk: 0, items: 0, locale: english) == "Zero bytes for 0 items")
+        // A link: bytes of its own, and nothing allocated.
+        #expect(FileInfoText.size(bytes: 54, onDisk: 0, locale: english) == "54 bytes (Zero bytes on disk)")
+        #expect(FileInfoText.size(bytes: 12_345, onDisk: 16_384, items: 3, partial: true, locale: english)
+            == "At least 12,345 bytes (16 KB on disk) for 3 items")
+    }
+
+    @Test func eachOfTheThreeHasTheModesBitsForIt() {
+        #expect(FileInfoText.access(0o754, of: .owner) == "Read & Write")
+        #expect(FileInfoText.access(0o754, of: .group) == "Read only")
+        #expect(FileInfoText.access(0o754, of: .everyone) == "Read only")
+        #expect(FileInfoText.access(0o730, of: .group) == "Write only (Drop Box)")
+        #expect(FileInfoText.access(0o700, of: .everyone) == "No Access")
+        // The type's bits above the permissions change nothing.
+        #expect(FileInfoText.access(0o100644, of: .owner) == "Read & Write")
+    }
+
+    @Test func aDurationIsMinutesAndSecondsOrHoursToo() {
+        #expect(FileInfoText.duration(65) == "1:05")
+        #expect(FileInfoText.duration(3723.4) == "1:02:03")
+        #expect(FileInfoText.duration(0.4) == "0:00")
+    }
+}

@@ -1,6 +1,6 @@
 # Files
 
-Files stands in for Finder's windows: a column browser with tabs, grown from the panel. One `FilesScreen` lives as long as dock2, so it opens where it was left. The desktop, Get Info, Put Back and every folder another app opens stay Finder's, since macOS gives folders to Finder alone. Files changes no permissions or owners, and never asks for an administrator's password.
+Files stands in for Finder's windows: a column browser with tabs, grown from the panel. One `FilesScreen` lives as long as dock2, so it opens where it was left. The desktop, Put Back and every folder another app opens stay Finder's, since macOS gives folders to Finder alone. Files changes no permissions or owners, and never asks for an administrator's password.
 
 ## Where it is
 
@@ -28,7 +28,7 @@ They're Finder's column view on the pane's grid. Each is an `NSTableView`, for i
 - A table's drag handling never asks `NSSpringLoadingDestination`, so the column times spring-loading itself.
 - A wheel or swipe that starts sideways is handed on whole to the strip (`ColumnScrollView`), giving up responsive scrolling to see every event.
 
-The strip scrolls by whole columns to show the keys. A change made by a click holds the strip where it was (`holding`), so columns closing leave empty slots rather than slide what was clicked from under the pointer. Quick Look's card lies over the columns, which go transparent rather than hidden: hiding the column with the keys would take them from it.
+The strip scrolls by whole columns to show the keys. A change made by a click holds the strip where it was (`holding`), so columns closing leave empty slots rather than slide what was clicked from under the pointer. Quick Look's card lies over the columns, which go transparent rather than hidden: hiding the column with the keys would take them from it. Get Info's card (⌘I) lies over them the same way, and follows the selection, or with nothing selected the folder in view, as Finder's inspector does. It only shows: what Finder's Get Info edits (the name, tags, comments, Locked, permissions) is still Finder's. A folder's size is a walk off the main thread (`SizeWalk`) that passes over closed folders, saying "At least" when it did.
 
 ## The path bar
 

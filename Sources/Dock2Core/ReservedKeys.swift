@@ -6,7 +6,7 @@ public enum ReservedKeys {
     /// Key codes, from Carbon's `kVK_ANSI_…` and `kVK_…`.
     private enum Key {
         static let a: UInt32 = 0, d: UInt32 = 2, f: UInt32 = 3, h: UInt32 = 4, z: UInt32 = 6, cKey: UInt32 = 8, v: UInt32 = 9
-        static let w: UInt32 = 13, e: UInt32 = 14, t: UInt32 = 17, o: UInt32 = 31, l: UInt32 = 37, k: UInt32 = 40
+        static let w: UInt32 = 13, e: UInt32 = 14, t: UInt32 = 17, o: UInt32 = 31, i: UInt32 = 34, l: UInt32 = 37, k: UInt32 = 40
         static let comma: UInt32 = 43, n: UInt32 = 45, period: UInt32 = 47, delete: UInt32 = 51, g: UInt32 = 5
         static let digits: [UInt32] = [18, 19, 20, 21, 23, 22, 26, 28, 25]
     }
@@ -36,6 +36,7 @@ public enum ReservedKeys {
             (KeyChord(keyCode: Key.a, modifiers: c | s), "Applications in Files (⇧⌘A)"),
             (KeyChord(keyCode: Key.period, modifiers: c | s), "showing hidden files in Files (⇧⌘.)"),
             (KeyChord(keyCode: Key.e, modifiers: c), "ejecting in Files (⌘E)"),
+            (KeyChord(keyCode: Key.i, modifiers: c), "Get Info in Files (⌘I)"),
             (KeyChord(keyCode: Key.period, modifiers: c), "cancelling in Files (⌘.)"),
         ]
         for (index, code) in Key.digits.enumerated() {

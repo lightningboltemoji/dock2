@@ -514,7 +514,7 @@ private struct FilesSection: View {
         Section {
             Toggle("“Show in Finder” opens Files", isOn: model.binding(Settings.showInFinderTakeover))
         } footer: {
-            Text("Any app's Show in Finder shows the items in Files instead. Finder keeps the desktop and Get Info.")
+            Text("Any app's Show in Finder shows the items in Files instead. Finder keeps the desktop.")
         }
     }
 }

@@ -943,6 +943,8 @@ final class PreviewView: NSView {
     var hasItem: Bool { item != nil }
 
     static let inset = FilesLayout.contentInset
+    static let severalIcon = NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: nil)?
+        .withSymbolConfiguration(.init(pointSize: 48, weight: .light)) ?? NSImage()
     static let imageHeight: CGFloat = 164
     private static let thumbnailRadius: CGFloat = 8
 
@@ -993,8 +995,7 @@ final class PreviewView: NSView {
             summary.stringValue = count.map { $0 == 1 ? "1 item" : "\($0) items" } ?? "Folder"
             rows = Self.dates(entry)
         case .several(let count):
-            image.image = NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: nil)?
-                .withSymbolConfiguration(.init(pointSize: 48, weight: .light))
+            image.image = Self.severalIcon
             image.contentTintColor = .secondaryLabelColor
             name.stringValue = "\(count) items"
             summary.stringValue = ""

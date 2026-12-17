@@ -32,6 +32,10 @@ final class FilesScreen: Screen {
     private var menu: MenuBuilder?
     /// Space's card, and the selection it last followed: a right-clicked item stays on it until the selection moves.
     private var quickLook: (card: QuickLookCard, following: [URL])?
+    /// ⌘I's card, the selection it last followed, and the walk adding up what it shows.
+    private var info: (card: InfoCard, following: [URL], walk: SizeWalk?)?
+    /// Counts what the card asked to read, so a late read for what it no longer shows is dropped.
+    private var infoReads = 0
     private var typedFolder: URL?
 
     /// ⌘F's search by name, of `scope` and the folders inside it, or with nil the whole Mac.
@@ -332,6 +336,10 @@ final class FilesScreen: Screen {
             closeQuickLook()
             return true
         }
+        if info != nil {
+            closeInfo()
+            return true
+        }
         if files.columns.cancelEditing() { return true }
         if files.banner.cancelQuestion() { return true }
         if search != nil {
@@ -354,6 +362,7 @@ final class FilesScreen: Screen {
     func closed() {
         pathBar.endTyping()
         closeQuickLook()
+        closeInfo()
         problems = [:]
         browser.stop()
         localNetwork.stop()
@@ -373,7 +382,10 @@ final class FilesScreen: Screen {
     // MARK: - Showing
 
     private func render() {
-        defer { followQuickLook() }
+        defer {
+            followQuickLook()
+            followInfo()
+        }
         if let search {
             let details = Dictionary(search.results.map { ($0.url, Self.located($0.url, in: search.scope)) }, uniquingKeysWith: { a, _ in a })
             files.columns.showResults(ColumnView.Listing(folder: search.scope ?? Self.home, entries: search.results,
@@ -752,6 +764,7 @@ final class FilesScreen: Screen {
             return
         }
         guard let url = item ?? selection.first, url.isFileURL else { return }
+        if info != nil { closeInfo() }
         let preview = QuickLookCard(url)
         preview.frame = files.bounds
         preview.autoresizingMask = [.width, .height]
@@ -777,6 +790,76 @@ final class FilesScreen: Screen {
         quickLook?.card.close()
         quickLook?.card.removeFromSuperview()
         quickLook = nil
+        files.columns.alphaValue = 1
+        files.columns.focus(state.tab.focus)
+    }
+
+    // MARK: - Get Info
+
+    /// With nothing selected, the folder in view, as Finder's inspector shows it; nothing while searching.
+    private var infoTargets: [URL] {
+        !selection.isEmpty ? selection : search == nil ? [state.tab.folder] : []
+    }
+
+    private func toggleInfo() {
+        if info != nil { closeInfo() } else { openInfo(infoTargets) }
+    }
+
+    /// Over the columns, which are out of sight rather than hidden, as under Quick Look's card: the keys stay in the
+    /// column, and the card follows the selection they move.
+    private func openInfo(_ urls: [URL]) {
+        guard !urls.isEmpty, urls.allSatisfy(\.isFileURL) else { return }
+        if quickLook != nil { closeQuickLook() }
+        if info == nil {
+            let card = InfoCard()
+            card.frame = files.bounds
+            card.autoresizingMask = [.width, .height]
+            files.addSubview(card)
+            files.columns.alphaValue = 0
+            info = (card, selection, nil)
+        }
+        info?.following = selection
+        showInfo(urls)
+    }
+
+    /// Closed where there is nothing to say: a server, a search with nothing selected.
+    private func followInfo() {
+        guard let info, info.following != selection else { return }
+        let urls = infoTargets
+        guard !urls.isEmpty, urls.allSatisfy(\.isFileURL) else { return closeInfo() }
+        self.info?.following = selection
+        showInfo(urls)
+    }
+
+    /// Read off the main thread, then a folder's size added up by a walk that passes over what is closed to dock2.
+    private func showInfo(_ urls: [URL]) {
+        guard let card = info?.card else { return }
+        info?.walk?.cancel()
+        info?.walk = nil
+        infoReads += 1
+        let read = infoReads
+        card.begin(urls[0], title: urls.count == 1 ? FileManager.default.displayName(atPath: urls[0].path) : "\(urls.count) items")
+        let choice = settings[Settings.fileAccess]
+        let closed: @Sendable (URL) -> Bool = { FileAccess.isClosed($0, choice: choice) }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let details = urls.count == 1 ? FileInfo.read(urls[0]) : FileInfo.several(urls)
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let card = self.info?.card, self.infoReads == read, let details else { return }
+                    card.show(details, icon: urls.count == 1 ? FileIcons.icon(for: urls[0]) : PreviewView.severalIcon)
+                    guard details.walks else { return }
+                    self.info?.walk = SizeWalk(urls, closed: closed) { [weak card] total in card?.setSize(total) }
+                }
+            }
+        }
+    }
+
+    private func closeInfo() {
+        guard let info else { return }
+        info.walk?.cancel()
+        info.card.removeFromSuperview()
+        self.info = nil
+        infoReads += 1
         files.columns.alphaValue = 1
         files.columns.focus(state.tab.focus)
     }
@@ -836,6 +919,7 @@ final class FilesScreen: Screen {
         case ([.command], "."): operations.cancel()
         case ([.command], "k"): showActions()
         case ([.command], "y"): toggleQuickLook()
+        case ([.command], "i"): toggleInfo()
         case ([.command], _) where event.keyCode == 126: enclosing()
         case ([.command], _) where event.keyCode == 125: self.key(.open, in: tab.focus)
         default: return false
@@ -1233,6 +1317,7 @@ final class FilesScreen: Screen {
                 }
             }
             builder.item("Quick Look") { [weak self] in self?.toggleQuickLook(entry.url) }
+            builder.item("Get Info") { [weak self] in self?.openInfo(urls) }
             builder.separator()
             // A result's row is no column's: it has nowhere to be renamed.
             if targets.count == 1, search == nil { builder.item("Rename") { [weak self] in self?.rename(entry.url) } }
@@ -1272,6 +1357,7 @@ final class FilesScreen: Screen {
         } else if !Self.inTrash(newFolderIn ?? folder) {
             builder.item("New Folder") { [weak self] in self?.newFolder(in: newFolderIn ?? folder) }
         }
+        if targets.isEmpty { builder.item("Get Info") { [weak self] in self?.openInfo([folder]) } }
         builder.item("Open in Finder") { [weak self] in
             // The folder itself with nothing chosen; else Finder shows the items.
             if urls.isEmpty { FileViewerTakeover.openInFinder(folder) } else { FileViewerTakeover.showInFinder(urls) }
