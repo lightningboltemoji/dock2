@@ -44,4 +44,13 @@ import Testing
         #expect(FileAccess.reached(root.appendingPathComponent("proj").path, choice: .declined) == home + "/Documents/proj")
         #expect(FileAccess.reached(root.appendingPathComponent("up").path, choice: .declined) == home + "/Documents/y")
     }
+
+    /// macOS never asks about the Trash, whatever was chosen: without Full Disk Access it is refused.
+    @Test func theTrashIsClosedWhateverWasChosen() {
+        for choice in [FileAccessChoice.declined, .folders, .fullDisk] {
+            #expect(FileAccess.asks(URL(fileURLWithPath: home + "/.Trash", isDirectory: true), choice: choice))
+            #expect(FileAccess.asks(URL(fileURLWithPath: home + "/.trash/old", isDirectory: true), choice: choice))
+        }
+        #expect(!FileAccess.asks(URL(fileURLWithPath: home + "/.Trashy", isDirectory: true), choice: .declined))
+    }
 }

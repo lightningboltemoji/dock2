@@ -1,6 +1,6 @@
 # Files
 
-Files stands in for Finder's windows: a column browser with tabs, grown from the panel. One `FilesScreen` lives as long as dock2, so it opens where it was left. The desktop, emptying the Trash, Get Info and every folder another app opens stay Finder's, since macOS gives folders to Finder alone. Files changes no permissions or owners, and never asks for an administrator's password.
+Files stands in for Finder's windows: a column browser with tabs, grown from the panel. One `FilesScreen` lives as long as dock2, so it opens where it was left. The desktop, Get Info, Put Back and every folder another app opens stay Finder's, since macOS gives folders to Finder alone. Files changes no permissions or owners, and never asks for an administrator's password.
 
 ## Where it is
 
@@ -9,6 +9,8 @@ Files stands in for Finder's windows: a column browser with tabs, grown from the
 - `folder` is the column with the keys, which the path bar shows.
 - `deepest` is the last column open, and is the tab to anything outside it: its pill, a drop on it, Copy to and Move to.
 - `destination` is where a paste or a new folder goes, as in Finder's column view: the folder selected in `folder`, else `folder`.
+
+The Trash is the home folder's `.Trash`, a root of its own as a volume is, so its columns start at it. A Trash of another disk or of iCloud Drive, which Finder's Trash shows with it, isn't there. Things arrive only by being trashed: a drop on it trashes, and nothing is pasted or made in it.
 
 Every URL has one spelling (`URL.canonical`): a folder's gains a trailing slash once it exists, and a listing resolves `/tmp` to `/private/tmp`. Without that, an item can be unequal to itself. A column's folder may also be a URL that's no file's (Network, a server, a share not mounted), which `canonical` leaves as it is.
 
@@ -57,7 +59,7 @@ Open With is LaunchServices' list, as Finder's is. Remembering an app for a type
 
 ## Access
 
-Without Full Disk Access, Desktop, Documents and Downloads (unless the person allowed them) and other apps' containers show locked, rather than raise a prompt by looking.
+Without Full Disk Access, Desktop, Documents and Downloads (unless the person allowed them) and other apps' containers show locked, rather than raise a prompt by looking. So does the Trash, which macOS refuses without asking.
 
 - Nothing inside a closed folder is looked at or watched. Opening one to watch raises the prompt and waits on it, and the main thread with it. A reveal, a typed path or a search result inside one goes to the closed folder holding it.
 - A path is judged by its spelling (`FileAccess.isClosed`: case ignored, the Data volume's firmlinks undone), which is cheap enough for every item in a listing. The one folder about to be listed, watched or completed is also judged by where its links lead.

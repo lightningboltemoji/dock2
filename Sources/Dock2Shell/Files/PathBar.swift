@@ -394,6 +394,7 @@ extension Place {
         case .downloads: "arrow.down.circle"
         case .applications: "square.grid.2x2"
         case .iCloudDrive: "icloud"
+        case .trash: "trash"
         case .volume(_, local: false), .server: "server.rack"
         case .network: "network"
         case .volume(internal: true, _): "internaldrive"
@@ -410,7 +411,7 @@ extension Place {
         case .applications: IconColor(.pink)
         case .iCloudDrive: IconColor(red: 0.35, green: 0.68, blue: 0.98)
         case .volume(_, local: false), .server, .network: IconColor(red: 0.36, green: 0.42, blue: 0.86)
-        case .volume: IconColor(.gray)
+        case .volume, .trash: IconColor(.gray)
         }
     }
 
@@ -423,7 +424,7 @@ extension Place {
         case .downloads: Chord("opt+cmd+l")
         case .applications: Chord("shift+cmd+a")
         case .iCloudDrive: Chord("shift+cmd+i")
-        case .volume, .server, .network: nil
+        case .trash, .volume, .server, .network: nil
         }
     }
 }

@@ -1,10 +1,10 @@
 import Dock2Core
 import Foundation
 
-/// A place Files opens at: one of Home's folders, Applications, iCloud Drive, a disk, a server, or Network.
+/// A place Files opens at: one of Home's folders, Applications, iCloud Drive, the Trash, a disk, a server, or Network.
 public struct Place: Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
-        case home, desktop, documents, downloads, applications, iCloudDrive
+        case home, desktop, documents, downloads, applications, iCloudDrive, trash
         case volume(internal: Bool, local: Bool)
         case server
         case network
@@ -44,6 +44,10 @@ public struct Place: Equatable, Sendable {
 
 /// The places Files opens at. A server connected to is one place, its shares not places of their own.
 public enum Places {
+    /// The home folder's Trash. What is trashed on another disk, or in iCloud Drive, goes to a Trash of that disk's own,
+    /// which Finder's Trash shows with it.
+    public static let trash = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".Trash").canonical
+
     public static var all: [Place] {
         let home = FileManager.default.homeDirectoryForCurrentUser
         var places = [Place(name: "Home", url: home, kind: .home)]
@@ -53,6 +57,7 @@ public enum Places {
         places.append(Place(name: "Applications", url: URL(fileURLWithPath: "/Applications"), kind: .applications))
         let cloud = home.appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs")
         if FileManager.default.fileExists(atPath: cloud.path) { places.append(Place(name: "iCloud Drive", url: cloud, kind: .iCloudDrive)) }
+        places.append(Place(name: "Trash", url: trash, kind: .trash))
         let servers = Servers.connected
         let shares = Set(servers.flatMap(\.shares))
         let keys: [URLResourceKey] = [.volumeLocalizedNameKey, .volumeIsInternalKey, .volumeIsLocalKey]

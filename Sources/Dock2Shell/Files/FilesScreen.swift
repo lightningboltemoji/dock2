@@ -107,19 +107,19 @@ final class FilesScreen: Screen {
         files.columns.onOpen = { [weak self] _, entry in self?.open(entry) }
         files.columns.onRename = { [weak self] entry in self?.rename(entry.url) }
         files.columns.onMenu = { [weak self] column, entry in self?.contextMenu(in: column, on: entry) }
-        files.columns.onDrop = { [weak self] urls, folder, moving in self?.put(urls, into: folder, moving: moving) }
+        files.columns.onDrop = { [weak self] urls, folder, moving in self?.dropped(urls, into: folder, moving: moving) }
         files.columns.onRemedy = { [weak self] problem in self?.remedy(problem) }
         files.columns.onMessageButton = { [weak self] folder in self?.messageButton(in: folder) }
         files.columns.onEject = { [weak self] entry in self?.eject(entry) }
         pathBar.onEject = { [weak self] place in self?.eject(place) }
         browser.onChange = { [weak self] in self?.render() }
         localNetwork.onChange = { [weak self] in self?.localNetworkChanged() }
-        pathBar.onDrop = { [weak self] urls, folder, moving in self?.put(urls, into: folder, moving: moving) }
+        pathBar.onDrop = { [weak self] urls, folder, moving in self?.dropped(urls, into: folder, moving: moving) }
         pathBar.onGo = { [weak self] url in self?.go(to: url) }
         pathBar.tabs.onSelect = { [weak self] index in self?.showTab(index) }
         pathBar.tabs.onClose = { [weak self] index in self?.closeTab(index) }
         pathBar.tabs.onNew = { [weak self] in self?.newTab() }
-        pathBar.tabs.onDrop = { [weak self] urls, folder, moving in self?.put(urls, into: folder, moving: moving) }
+        pathBar.tabs.onDrop = { [weak self] urls, folder, moving in self?.dropped(urls, into: folder, moving: moving) }
         pathBar.onGoToFolder = { [weak self] in
             guard let self else { return }
             self.pathBar.beginTyping(Self.abbreviate(self.state.tab.folder) + "/")
@@ -800,6 +800,8 @@ final class FilesScreen: Screen {
         // Network's column and a server's hold no files: nothing is copied, pasted or made there.
         let onDisk = tab.folder.isFileURL
         let destination = self.destination
+        // Nor in the Trash, where things only arrive by being trashed.
+        let fills = destination.isFileURL && !Self.inTrash(destination)
         switch (flags, key) {
         case ([.command], "f"):
             if onDisk, Self.closedWithoutAccess(tab.folder, settings: settings) == nil { beginSearch(scope: tab.folder) }
@@ -810,13 +812,14 @@ final class FilesScreen: Screen {
         case ([.command], "t"): newTab()
         case ([.command], "w"): closeTab()
         case ([.command], "c"): if onDisk { copy(selection) }
-        case ([.command], "v"): if destination.isFileURL { paste(into: destination, moving: false) }
-        case ([.command, .shift], "v"), ([.command, .option], "v"): if destination.isFileURL { paste(into: destination, moving: true) }
+        case ([.command], "v"): if fills { paste(into: destination, moving: false) }
+        case ([.command, .shift], "v"), ([.command, .option], "v"): if fills { paste(into: destination, moving: true) }
         case ([.command], "d"):
             if onDisk { operations.duplicate(selection) { [weak self] made in self?.select(made) } }
-        case ([.command, .shift], "n"): if destination.isFileURL { newFolder(in: destination) }
-        case ([.command], "\u{8}"), ([.command], "\u{7f}"): if onDisk { trash(selection) }
-        case ([.command, .option], "\u{8}"), ([.command, .option], "\u{7f}"): if onDisk { deleteNow() }
+        case ([.command, .shift], "n"): if fills { newFolder(in: destination) }
+        // In the Trash, Finder's ⌘⌫ puts back, which needs Finder's own record of where each item came from.
+        case ([.command], "\u{8}"), ([.command], "\u{7f}"): if onDisk { Self.inTrash(tab.folder) ? NSSound.beep() : trash(selection) }
+        case ([.command, .option], "\u{8}"), ([.command, .option], "\u{7f}"): if onDisk { deleteNow(selection) }
         case ([.command], "z"): operations.undo { [weak self] made in self?.select(made) }
         case ([.command, .shift], "z"): operations.redo { [weak self] made in self?.select(made) }
         case ([.command, .shift], "h"): go(to: Self.home)
@@ -890,6 +893,11 @@ final class FilesScreen: Screen {
         if moving { operations.move(urls, to: folder, done: done) } else { operations.copy(urls, to: folder, done: done) }
     }
 
+    /// Dragged onto a folder, a pill or a tab: what lands in the Trash is trashed, as on Finder's Trash.
+    private func dropped(_ urls: [URL], into folder: URL, moving: Bool) {
+        if Self.inTrash(folder) { trash(urls) } else { put(urls, into: folder, moving: moving) }
+    }
+
     private func newFolder(in folder: URL) {
         do {
             let url = try operations.newFolder(in: folder).canonical
@@ -911,13 +919,23 @@ final class FilesScreen: Screen {
         toast?(urls.count == 1 ? "Moved to Trash" : "Moved \(urls.count) items to Trash")
     }
 
-    private func deleteNow() {
-        let urls = selection
+    private func deleteNow(_ urls: [URL]) {
         guard !urls.isEmpty else { return }
         let next = successor(of: urls)
         let what = urls.count == 1 ? "Delete “\(urls[0].lastPathComponent)” at once?" : "Delete \(urls.count) items at once?"
         confirm?(.init(question: what, action: "Delete")) { [weak self] in
             self?.operations.delete(urls) { gone in self?.removed(gone, passingTo: next) }
+        }
+    }
+
+    /// Everything in the Trash, hidden or not, but the folder's own `.DS_Store`.
+    private func emptyTrash() {
+        let urls = ((try? FileManager.default.contentsOfDirectory(atPath: Places.trash.path)) ?? [])
+            .filter { $0 != ".DS_Store" }.map { Places.trash.appendingPathComponent($0) }
+        guard !urls.isEmpty else { return }
+        // No count: hidden items are deleted too, so it could differ from what the column shows.
+        confirm?(.init(question: "Delete everything in the Trash at once?", action: "Empty Trash")) { [weak self] in
+            self?.operations.delete(urls) { gone in self?.removed(gone, passingTo: nil) }
         }
     }
 
@@ -1230,9 +1248,9 @@ final class FilesScreen: Screen {
             if targets.count == 1, !entry.isFolder, !entry.isPackage, let kind = FileContents.kind(of: entry.url, local: !entry.isCloudOnly) {
                 builder.item("Copy Contents") { [weak self] in self?.copyContents(entry, as: kind) }
             }
-            // The other tabs' folders: what tabs are for.
+            // The other tabs' folders: what tabs are for. One in the Trash has Move to Trash.
             let others = state.tabs.indices.filter { $0 != state.current }.map { state.tabs[$0].deepest }
-                .filter { folder in DropRule.accepts(urls, into: folder) && !urls.allSatisfy { $0.parentFolder == folder } }
+                .filter { folder in DropRule.accepts(urls, into: folder) && !urls.allSatisfy { $0.parentFolder == folder } && !Self.inTrash(folder) }
             if !others.isEmpty {
                 builder.separator()
                 for folder in others {
@@ -1242,10 +1260,18 @@ final class FilesScreen: Screen {
             }
             builder.separator()
             if targets.count == 1, entry.ejects { builder.item("Eject") { [weak self] in self?.eject(entry) } }
-            builder.item("Move to Trash") { [weak self] in self?.trash(urls) }
+            if Self.inTrash(folder) {
+                builder.item("Delete Immediately…") { [weak self] in self?.deleteNow(urls) }
+            } else {
+                builder.item("Move to Trash") { [weak self] in self?.trash(urls) }
+            }
             builder.separator()
         }
-        builder.item("New Folder") { [weak self] in self?.newFolder(in: newFolderIn ?? folder) }
+        if folder == Places.trash, reachable(folder) {
+            builder.item("Empty Trash…") { [weak self] in self?.emptyTrash() }
+        } else if !Self.inTrash(newFolderIn ?? folder) {
+            builder.item("New Folder") { [weak self] in self?.newFolder(in: newFolderIn ?? folder) }
+        }
         builder.item("Open in Finder") { [weak self] in
             // The folder itself with nothing chosen; else Finder shows the items.
             if urls.isEmpty { FileViewerTakeover.openInFinder(folder) } else { FileViewerTakeover.showInFinder(urls) }
@@ -1363,10 +1389,11 @@ final class FilesScreen: Screen {
 
     // MARK: - Places
 
-    /// Home for what is in it, otherwise the root of its volume: where its columns start. A share not yet
-    /// mounted starts at its server, and Network at itself.
+    /// The Trash for what is in it, Home for what is in it, otherwise the root of its volume: where its columns start.
+    /// A share not yet mounted starts at its server, and Network at itself.
     static func root(of url: URL) -> URL {
         if !url.isFileURL { return Servers.server(of: url) ?? url }
+        if inTrash(url) { return Places.trash }
         if url.path == home.path || url.path.hasPrefix(home.path + "/") { return home }
         return (try? url.resourceValues(forKeys: [.volumeURLKey]))?.volume ?? URL(fileURLWithPath: "/")
     }
@@ -1402,10 +1429,15 @@ final class FilesScreen: Screen {
     static func title(_ folder: URL) -> String {
         if !folder.isFileURL { return Servers.isShare(folder) ? folder.lastPathComponent : Servers.name(of: folder) }
         if folder.path == home.path { return "Home" }
+        if folder == Places.trash { return "Trash" }
         if (try? folder.resourceValues(forKeys: [.isVolumeKey]))?.isVolume == true {
             return (try? folder.resourceValues(forKeys: [.volumeLocalizedNameKey]))?.volumeLocalizedName ?? folder.lastPathComponent
         }
         return FileManager.default.displayName(atPath: folder.path)
+    }
+
+    static func inTrash(_ url: URL) -> Bool {
+        url.relative(to: Places.trash) != nil
     }
 
     /// `~` for home, a server's address as Connect to Server takes it, Home again for Network.

@@ -18,6 +18,14 @@ import Testing
         #expect(Place.holding(URL(fileURLWithPath: "/usr/local"), in: places) == 2)
         #expect(Place.holding(URL(fileURLWithPath: "/usr"), in: []) == nil)
     }
+    /// The Trash is in Home, and nearer.
+    @Test func theTrashHoldsWhatIsInIt() {
+        let places = self.places + [Place(name: "Trash", url: URL(fileURLWithPath: "/Users/me/.Trash"), kind: .trash)]
+        #expect(Place.holding(URL(fileURLWithPath: "/Users/me/.Trash/old/notes.txt"), in: places) == 3)
+        #expect(Place.holding(URL(fileURLWithPath: "/Users/me/.Trash"), in: places) == 3)
+        #expect(Place.holding(URL(fileURLWithPath: "/Users/me/.Trashy"), in: places) == 0)
+    }
+
     @Test func aServerHoldsItsShares() {
         let address = URL(string: "smb://Synology._smb._tcp.local")!
         var server = Place(name: "Synology", url: address, kind: .server)

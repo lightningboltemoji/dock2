@@ -77,6 +77,7 @@ public enum FileAccess {
     public static func asks(_ folder: URL, choice: FileAccessChoice) -> Bool {
         let path = spelled(folder.path)
         if otherAppsPaths.contains(where: { within($0, path, inside: true) }) { return true }
+        if within(trashPath, path, inside: false) { return true }
         guard let root = protectedRoot(of: path) else { return false }
         return choice != .folders || refused.contains(root)
     }
@@ -89,6 +90,8 @@ public enum FileAccess {
 
     private static let protectedPaths = protectedFolders.map { $0.path.lowercased() }
     private static let otherAppsPaths = otherAppsData.map { $0.path.lowercased() }
+    /// The Trash, which macOS never asks about: without Full Disk Access it is refused.
+    private static let trashPath = Places.trash.path.lowercased()
 
     /// `path`, lowercased, with the Data volume's firmlinks undone: what the Mac's case-blind volume compares.
     private static func spelled(_ path: String) -> String {
