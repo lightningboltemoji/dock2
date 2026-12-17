@@ -160,6 +160,29 @@ public enum Settings {
                                                    help: "Hidden files show in Files and its search; ⇧⌘. turns it over.")
     public static let previewColumn = SettingKey(["files", "preview-column"], true, .toggle,
                                                  help: "Files previews the selection in a column of its own.")
+    /// The size the person dragged Files to, over its bar: a size for this Mac's display, so this Mac's.
+    public static let filesSize = SettingKey(machine: "filesSize", ScreenSize(PanelMetrics.filesSize))
+}
+
+/// A screen's size on the panel, the panel's width by the height of all of it, in whole points: "960x520".
+public struct ScreenSize: Equatable, Sendable, LosslessStringConvertible {
+    public var width: Int
+    public var height: Int
+
+    public init(_ size: CGSize) {
+        width = Int(size.width.rounded())
+        height = Int(size.height.rounded())
+    }
+
+    public init?(_ description: String) {
+        let parts = description.split(separator: "x").compactMap { Int($0) }
+        guard parts.count == 2, parts.allSatisfy({ $0 > 0 }) else { return nil }
+        width = parts[0]
+        height = parts[1]
+    }
+
+    public var description: String { "\(width)x\(height)" }
+    public var size: CGSize { CGSize(width: width, height: height) }
 }
 
 // MARK: - Values

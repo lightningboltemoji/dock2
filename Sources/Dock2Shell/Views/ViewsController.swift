@@ -15,6 +15,11 @@ protocol Screen: AnyObject {
     var view: NSView { get }
     /// The panel's width and the height above the field; nil is search's width at the views' maximum.
     var size: CGSize? { get }
+    /// The least `size` the panel's corners can be dragged to; nil for a screen whose size is its own.
+    var minimumSize: CGSize? { get }
+    /// Dragged by the panel's corners to `size`, at least `minimumSize` and within the display: its `size` from now on.
+    /// `done` once the corner is let go.
+    func resize(to size: CGSize, done: Bool)
     /// Without one the field stays, as the filter.
     var bar: (any ScreenBar)? { get }
     /// "Search *title*" in the field; ignored with a bar.
@@ -44,6 +49,8 @@ protocol Screen: AnyObject {
 
 extension Screen {
     var size: CGSize? { nil }
+    var minimumSize: CGSize? { nil }
+    func resize(to size: CGSize, done: Bool) {}
     var bar: (any ScreenBar)? { nil }
     var tile: TileKind? { nil }
     var offers: ViewActions? { nil }

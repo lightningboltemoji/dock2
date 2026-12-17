@@ -136,7 +136,7 @@ extension Settings {
         AnySetting(clipboardHistory), AnySetting(clipboardRetentionDays), AnySetting(clipboardIgnored),
         AnySetting(clipboardShortcut), AnySetting(clipboardPastes), AnySetting(askedToPaste), AnySetting(pluginChoicesImported),
         AnySetting(fileAccess), AnySetting(askedLocalNetwork), AnySetting(filesShortcut), AnySetting(showInFinderTakeover), AnySetting(foldersFirst), AnySetting(showHiddenFiles),
-        AnySetting(previewColumn),
+        AnySetting(previewColumn), AnySetting(filesSize),
     ]
 
     /// The open table each plugin's choices are written under.

@@ -40,8 +40,9 @@ enum ColumnKey {
 
 @MainActor
 final class ColumnsView: NSView {
-    static let columnWidth = FilesLayout.columnWidth
-    static let previewWidth = FilesLayout.previewWidth
+    /// A column's width, and the preview's: the pane's slots'. Never zero, since the strip's offset is divided by it before
+    /// the first layout.
+    private var slot: CGFloat { max(1, PanelMetrics.filesSlots(across: bounds.width).width) }
 
     private let scroll = NSScrollView()
     private let strip = NSView()
@@ -136,10 +137,10 @@ final class ColumnsView: NSView {
     override func layout() {
         super.layout()
         scroll.frame = bounds
-        results.frame = CGRect(x: 0, y: 0, width: bounds.width - Self.previewWidth, height: bounds.height)
+        results.frame = CGRect(x: 0, y: 0, width: bounds.width - slot, height: bounds.height)
         if isSearching {
             preview.isHidden = !preview.hasItem
-            preview.frame = CGRect(x: bounds.width - Self.previewWidth, y: 0, width: Self.previewWidth, height: bounds.height)
+            preview.frame = CGRect(x: bounds.width - slot, y: 0, width: slot, height: bounds.height)
         } else {
             layoutStrip(scrolledTo: scroll.contentView.bounds.minX)
             if var place = revealed {
@@ -186,20 +187,20 @@ final class ColumnsView: NSView {
 
     /// The columns and the preview, without the room kept past them.
     private var contentWidth: CGFloat {
-        CGFloat(columns.count) * Self.columnWidth + (preview.hasItem ? Self.previewWidth : 0)
+        CGFloat(columns.count) * slot + (preview.hasItem ? slot : 0)
     }
 
     /// As wide as the strip is scrolled to, so columns closing leave room on the right rather than slide.
     private func layoutStrip(scrolledTo x: CGFloat) {
         let height = bounds.height
-        let end = CGFloat(columns.count) * Self.columnWidth
+        let end = CGFloat(columns.count) * slot
         let width = max(bounds.width, contentWidth, x + bounds.width)
         for (index, column) in columns.enumerated() {
-            column.frame = CGRect(x: CGFloat(index) * Self.columnWidth, y: 0, width: Self.columnWidth, height: height)
+            column.frame = CGRect(x: CGFloat(index) * slot, y: 0, width: slot, height: height)
             column.hasDivider = column.frame.maxX < width
         }
         preview.isHidden = !preview.hasItem
-        preview.frame = CGRect(x: end, y: 0, width: Self.previewWidth, height: height)
+        preview.frame = CGRect(x: end, y: 0, width: slot, height: height)
         strip.frame = CGRect(x: 0, y: 0, width: width, height: height)
     }
 
@@ -210,7 +211,7 @@ final class ColumnsView: NSView {
     /// place or width, the first column on screen no longer the same folder, lets go of a hold.
     private func follow(_ place: Place) {
         guard place != revealed else { return }
-        let first = Int((scroll.contentView.bounds.minX / Self.columnWidth).rounded(.down)) + 1
+        let first = Int((scroll.contentView.bounds.minX / slot).rounded(.down)) + 1
         let same = revealed.map { $0.width == place.width && place.folders.count >= first
             && $0.folders.prefix(first) == place.folders.prefix(first) } ?? false
         holding = same && holding
@@ -222,8 +223,8 @@ final class ColumnsView: NSView {
     /// shows them both and holds it there; held, it stays while it still shows them.
     private func reveal(_ focus: Int, clicked: Bool = false) {
         let x = scroll.contentView.bounds.minX
-        let keys = CGFloat(focus) * Self.columnWidth
-        let farEnd = (max(0, contentWidth - bounds.width) / Self.columnWidth).rounded(.up) * Self.columnWidth
+        let keys = CGFloat(focus) * slot
+        let farEnd = (max(0, contentWidth - bounds.width) / slot).rounded(.up) * slot
         let nearest = min(keys, max(farEnd, x))
         let target = clicked || (holding && nearest == x) ? nearest : min(keys, farEnd)
         holding = clicked || (holding && target == x)
@@ -505,7 +506,7 @@ final class ColumnView: NSView, NSTableViewDataSource, NSTableViewDelegate {
 
     func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
         guard entries.indices.contains(row), let problem = problems[entries[row].url] else { return Self.rowHeight }
-        return Self.rowHeight + FileCell.problemHeight(problem, width: tableView.tableColumns.first?.width ?? ColumnsView.columnWidth)
+        return Self.rowHeight + FileCell.problemHeight(problem, width: tableView.tableColumns.first?.width ?? FilesLayout.columnWidth)
     }
 
     func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {

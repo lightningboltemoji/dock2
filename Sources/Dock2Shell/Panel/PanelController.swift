@@ -75,6 +75,13 @@ final class PanelController {
         actions.frames = { [weak self] in self?.actionsFrames }
         actions.onOpenChange = { [weak self] open in self?.menuOpened(open, other: self?.scope) }
         stack.addSubview(actions)
+        for grip in grips {
+            grip.isHidden = true
+            grip.onDrag = { [weak self, top = grip.top, right = grip.right] move, done in
+                self?.drag(top: top, right: right, by: move, done: done)
+            }
+            view.addSubview(grip)
+        }
         view.onAppearanceChange = { [weak self] dark in
             guard let self else { return }
             // The glass built again, and its motion played on it, in one go.
@@ -160,7 +167,7 @@ final class PanelController {
             }
         }
         let wasWidth = width
-        width = screen?.size?.width ?? PanelMetrics.fieldSize.width
+        width = screenSize?.width ?? PanelMetrics.fieldSize.width
         guard let frame = fieldFrame else { return }
         // Fading out under a bar, the field stays where it was rather than widening with the panel.
         if screen?.bar == nil { field.frame = frame }
@@ -177,9 +184,10 @@ final class PanelController {
             results.isHidden = results.rows.isEmpty
             if isLeaving { results.layer?.fadeIn(over: GrowthMotion.screenFadeOut) }
             grow(to: Self.extent(of: results.rows), animated: motion != nil && wasWidth != width)
+            placeGrips()
             return
         }
-        let extent = (screen.size?.height ?? Self.rowsReach) + scopeHead
+        let extent = (screenSize?.height ?? Self.rowsReach) + scopeHead
         let arriving = isShown && (slot.isHidden || extent != self.extent)
         results.isHidden = true
         content.frame = view.bounds
@@ -197,10 +205,84 @@ final class PanelController {
                                                     pane: slot.layer, contents: screen.view.layer, scope: screen.scope == nil ? nil : scope.layer,
                                                     scopeCut: screen.scope == nil ? nil : headCut)
         grow(to: extent, animated: motion != nil, force: wasWidth != width)
+        placeGrips()
         if arriving {
             screen.bar?.layer?.fadeIn(over: GrowthMotion.barFadeIn)
             slot.layer?.fadeIn(over: GrowthMotion.contentFadeIn, after: motion == nil ? 0 : GrowthMotion.contentDelay)
             if !hadScope, screen.scope != nil { scope.layer?.fadeIn(over: GrowthMotion.barFadeIn) }
+        }
+    }
+
+    // MARK: - Resizing
+
+    private let grips = [CornerGrip(top: true, right: false), CornerGrip(top: true, right: true),
+                         CornerGrip(top: false, right: false), CornerGrip(top: false, right: true)]
+    /// A grip's square, within the glass's corner and past it, as a window's corner takes the pointer a little outside it.
+    private static let gripInside: CGFloat = 18
+    private static let gripOutside: CGFloat = 6
+    /// What a screen leaves at its largest: room either side of the panel, and above it for a toast over its top edge.
+    private static let edgeRoom: CGFloat = 12
+    private static let headroom: CGFloat = 48
+
+    /// The screen's size as the press on a corner found it.
+    private var resizingFrom: CGSize?
+
+    /// The screen's size, no larger than the display has room for: a size dragged on a larger display stays the
+    /// screen's own, for when it is back.
+    private var screenSize: CGSize? {
+        guard let size = screen?.size else { return nil }
+        let most = largest
+        return CGSize(width: min(size.width, most.width), height: min(size.height, most.height))
+    }
+
+    /// As wide as leaves `edgeRoom` either side, the panel centred over the dock, and as tall as leaves `headroom` below
+    /// the menu bar.
+    private var largest: CGSize {
+        guard let platter = platter() else { return .zero }
+        let field = PanelMetrics.field(over: platter)
+        let top = stage.screen.visibleFrame.maxY - stage.screen.frame.minY
+        let half = min(field.midX, stage.bounds.width - field.midX) - Self.edgeRoom
+        return CGSize(width: 2 * half, height: top - Self.headroom - field.maxY)
+    }
+
+    private func drag(top: Bool, right: Bool, by move: CGSize, done: Bool) {
+        guard let screen, let least = screen.minimumSize, let size = screenSize else { return }
+        let from = resizingFrom ?? size
+        resizingFrom = done ? nil : from
+        screen.resize(to: PanelMetrics.resized(from, by: move, top: top, right: right, least: least, most: largest), done: done)
+        resized(screen)
+    }
+
+    /// At its new size at once, everything with it: the glass and the pane, the screen and its bar follow the corner.
+    private func resized(_ screen: Screen) {
+        guard isShown, let size = screenSize else { return }
+        width = size.width
+        guard let frame = fieldFrame else { return }
+        let extent = size.height + scopeHead
+        riders = nil
+        slot.frame = PanelMetrics.pane(over: frame, extent: extent, head: scopeHead)
+        screen.bar?.frame = frame
+        if screen.scope != nil {
+            scopeBar = PanelMetrics.scopeBar(over: frame, extent: extent)
+            scope.needsLayout = true
+        }
+        grow(to: extent, animated: false, force: true)
+    }
+
+    /// At the glass's corners while a screen that resizes shows, where the glass is going.
+    private func placeGrips() {
+        guard isShown, !isLeaving, screen?.minimumSize != nil, let frame = fieldFrame else {
+            grips.forEach { $0.isHidden = true }
+            return
+        }
+        let side = Self.gripInside + Self.gripOutside
+        let body = CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: frame.height + extent)
+        for grip in grips {
+            let x = grip.right ? body.maxX - Self.gripInside : body.minX - Self.gripOutside
+            let y = grip.top ? body.maxY - Self.gripInside : body.minY - Self.gripOutside
+            grip.frame = CGRect(x: x, y: y, width: side, height: side)
+            grip.isHidden = false
+            view.window?.invalidateCursorRects(for: grip)
         }
     }
 
@@ -237,7 +319,7 @@ final class PanelController {
         guard let screen, let frame = fieldFrame else { return scope.setOffer(nil) }
         let head = offer == nil ? 0 : PanelMetrics.scopeHead
         guard head != scopeHead else { return scope.setOffer(offer) }
-        let extent = (screen.size?.height ?? Self.rowsReach) + head
+        let extent = (screenSize?.height ?? Self.rowsReach) + head
         if offer == nil { leaveScope() }
         scopeHead = head
         slot.frame = PanelMetrics.pane(over: frame, extent: extent, head: head)
@@ -340,7 +422,7 @@ final class PanelController {
     /// What `dock2 debug state` says of the panel, each frame passed through `global` from the stage's.
     func debugState(global: (CGRect) -> DebugState.Rect) -> DebugState.Panel {
         let frame = fieldFrame
-        let grown = max(screen?.size?.height ?? 0, Self.rowsReach)
+        let grown = max(screenSize?.height ?? 0, Self.rowsReach)
         let rows = results.isHidden ? [] : results.rows.filter(\.isSelectable)
         return DebugState.Panel(
             shown: isShown, form: (isShown ? showing : shownForm).rawValue, resting: driver?.isResting ?? false,
@@ -390,6 +472,7 @@ final class PanelController {
         setGlass(shape(frame, extent: extent), animated: animated)
         actions.needsLayout = true
         scope.needsLayout = true
+        placeGrips()
     }
 
     /// The scope's bar the glass was last grown for.
@@ -521,6 +604,7 @@ final class PanelController {
             isWaiting = false
             feedback.leave()
             unhover()
+            placeGrips()
             let reduceMotion = DisplayOptions.reduceMotion
             results.isHidden = true
             if let screen { leave(screen) }

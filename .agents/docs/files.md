@@ -20,7 +20,7 @@ Every URL has one spelling (`URL.canonical`): a folder's gains a trailing slash 
 
 ## The columns
 
-They're Finder's column view on the pane's grid. Each is an `NSTableView`, for its keys, type-select, drags and accessibility, which needs some working round:
+They're Finder's column view on the pane's grid, the person's size, kept per Mac (`Settings.filesSize`). As many slots stand across as come nearest the width four have at Files' first size, each a whole number of points (`PanelMetrics.filesSlots`), so columns change in number as it widens rather than leave part of one showing. Each column is an `NSTableView`, for its keys, type-select, drags and accessibility, which needs some working round:
 
 - A plain click on what's already selected changes nothing the table reports, so `ColumnTable` reports it (`onReselect`), and Files takes the keys back to that column as Finder does.
 - The window gives a clicked table the keys before its `mouseDown`, so whether it had them is Files' focus as last shown (`hasKeys`), not the first responder.

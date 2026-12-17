@@ -91,8 +91,30 @@ public enum PanelMetrics {
     /// From the platter's top to the field's bottom: room for a label between, 9pt either side of it.
     public static let gap = LabelMetrics.liftAbovePlatter + LabelMetrics.height + LabelMetrics.liftAbovePlatter
 
-    /// Files: three columns and the preview, over its bar.
+    /// Files: three columns and the preview, over its bar, until the person resizes it.
     public static let filesSize = CGSize(width: 960, height: 520)
+    /// The least Files can be resized to, over its bar: as wide as the field, and as tall as the preview needs for its
+    /// picture, the name under it and a date.
+    public static let filesMinimum = CGSize(width: fieldSize.width, height: 360)
+
+    /// Files' slots across a pane `width` wide: as many as come nearest the width each has at `filesSize`, two at least,
+    /// each a whole number of points, so the strip scrolls by whole columns and still fills the pane, short of a point a slot.
+    public static func filesSlots(across width: CGFloat) -> (count: Int, width: CGFloat) {
+        let natural = (filesSize.width - 2 * paneInset) / 4
+        let count = max(2, Int((width / natural).rounded()))
+        return (count, (width / CGFloat(count)).rounded(.down))
+    }
+
+    /// A screen's size, in `Screen.size`'s terms, once a corner of the panel is dragged `move` from where it was, `up` and
+    /// `right` saying which corner. The panel stays centred over the dock with its foot on the field, so a side corner's
+    /// move counts twice across, and only a top corner's counts upward. Within `least` and `most`, and an even width, so
+    /// the panel's middle stays on the point it was.
+    public static func resized(_ size: CGSize, by move: CGSize, top: Bool, right: Bool, least: CGSize, most: CGSize) -> CGSize {
+        let width = size.width + 2 * (right ? move.width : -move.width)
+        let height = size.height + (top ? move.height : 0)
+        let even = (min(max(width, least.width), max(most.width, least.width)) / 2).rounded() * 2
+        return CGSize(width: even, height: min(max(height, least.height), max(most.height, least.height)).rounded())
+    }
 
     /// A scope's bar of bare ground along the panel's top, as tall as the field's along its foot: the panel grows by what
     /// it takes past the ground's rim, and the pane keeps its size.

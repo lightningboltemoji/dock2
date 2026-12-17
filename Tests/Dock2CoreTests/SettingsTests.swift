@@ -119,6 +119,14 @@ import Testing
         #expect(reading.plugins.value(at: ["zip.tanner.dock2.bitwarden", "enabled"])?.asBool == true)
     }
 
+    @Test func aSizeIsWrittenAsWidthByHeight() {
+        #expect(Settings.filesSize.isMachine)
+        #expect(Settings.filesSize.defaultValue.size == PanelMetrics.filesSize)
+        #expect(Settings.filesSize.machineString(ScreenSize(CGSize(width: 1160, height: 620.4))) == "1160x620")
+        #expect(Settings.filesSize.machineValue("1160x620") == ScreenSize(CGSize(width: 1160, height: 620)))
+        for wrong in ["1160", "x620", "1160x", "0x620", "-5x620", "1160x620x3", "wide"] { #expect(Settings.filesSize.machineValue(wrong) == nil) }
+    }
+
     @Test func machineSettingsNeverReachTheFile() throws {
         #expect(Settings.fileAccess.isMachine)
         #expect(Settings.fileAccess.edits(for: .folders).isEmpty)

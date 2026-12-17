@@ -11,7 +11,19 @@ final class FilesScreen: Screen {
     var bar: (any ScreenBar)? { pathBar }
     var tile: TileKind? { .files }
     var size: CGSize? {
-        CGSize(width: PanelMetrics.filesSize.width, height: PanelMetrics.filesSize.height - PanelMetrics.fieldSize.height)
+        let size = dragged ?? settings[Settings.filesSize].size
+        return CGSize(width: size.width, height: size.height - PanelMetrics.fieldSize.height)
+    }
+    var minimumSize: CGSize? {
+        CGSize(width: PanelMetrics.filesMinimum.width, height: PanelMetrics.filesMinimum.height - PanelMetrics.fieldSize.height)
+    }
+    /// The size while a corner is held, written once it is let go.
+    private var dragged: CGSize?
+
+    func resize(to size: CGSize, done: Bool) {
+        let whole = CGSize(width: size.width, height: size.height + PanelMetrics.fieldSize.height)
+        dragged = done ? nil : whole
+        if done { settings[Settings.filesSize] = ScreenSize(whole) }
     }
     let title: String? = nil
     let usesField = false

@@ -91,6 +91,39 @@ struct PanelGridTests {
         #expect(Double(body.maxY - grown.pane.maxY) == PanelMetrics.paneInset)
     }
 
+    /// Files' slots fill its pane: four at its first size, as many as come nearest that width at another, two at least,
+    /// each a whole number of points.
+    @Test func filesSlotsFillThePane() {
+        let first = PanelMetrics.filesSize.width - 2 * PanelMetrics.paneInset
+        #expect(PanelMetrics.filesSlots(across: first) == (4, 237))
+        #expect(PanelMetrics.filesSlots(across: PanelMetrics.filesMinimum.width - 2 * PanelMetrics.paneInset) == (3, 209))
+        #expect(PanelMetrics.filesSlots(across: 1148).count == 5)
+        #expect(PanelMetrics.filesSlots(across: 200).count == 2)
+        for width in stride(from: 400.0, through: 2000, by: 37) {
+            let slots = PanelMetrics.filesSlots(across: width)
+            #expect(slots.width == slots.width.rounded() && width - CGFloat(slots.count) * slots.width < CGFloat(slots.count))
+        }
+    }
+
+    /// The panel stays centred with its foot on the field: a side's move counts twice across, and only a top corner's
+    /// counts upward.
+    @Test func aCornerResizesAboutTheMiddle() {
+        let size = CGSize(width: 960, height: 464), least = CGSize(width: 640, height: 304), most = CGSize(width: 1600, height: 900)
+        func resized(_ dx: CGFloat, _ dy: CGFloat, top: Bool, right: Bool) -> CGSize {
+            PanelMetrics.resized(size, by: CGSize(width: dx, height: dy), top: top, right: right, least: least, most: most)
+        }
+        #expect(resized(100, 50, top: true, right: true) == CGSize(width: 1160, height: 514))
+        #expect(resized(-100, 50, top: true, right: false) == CGSize(width: 1160, height: 514))
+        #expect(resized(100, 50, top: false, right: false) == CGSize(width: 760, height: 464))
+        // Within its bounds, and an even width, so the panel's middle stays on its point.
+        #expect(resized(1000, 1000, top: true, right: true) == most)
+        #expect(resized(-1000, -1000, top: true, right: true) == least)
+        #expect(resized(10.4, 0, top: true, right: true).width == 980)
+        #expect(resized(10.6, 0.4, top: true, right: true) == CGSize(width: 982, height: 464))
+        // A display with less room than the least keeps the least.
+        #expect(PanelMetrics.resized(size, by: .zero, top: true, right: true, least: least, most: CGSize(width: 500, height: 200)) == least)
+    }
+
     /// A scope's bar is as tall as the field's: the panel grows by what it takes past the rim, the pane keeps its size, and
     /// a list with a scope stands as tall as Files.
     @Test func aScopesBarTakesARowAboveThePane() {

@@ -2,10 +2,11 @@ import AppKit
 import Dock2Core
 import Dock2System
 
-/// Four slots fill the pane's width: three columns and the preview, or four columns.
+/// Slots fill the pane's width (`PanelMetrics.filesSlots`): four at its first size, three columns and the preview, or
+/// four columns.
 enum FilesLayout {
-    static let columnWidth: CGFloat = (PanelMetrics.filesSize.width - 2 * PanelMetrics.paneInset) / 4
-    static let previewWidth = columnWidth
+    /// A slot's width at Files' first size.
+    static let columnWidth = PanelMetrics.filesSlots(across: PanelMetrics.filesSize.width - 2 * PanelMetrics.paneInset).width
     /// From a slot's sides to its selection's band, and from the pane's top and foot to its first and last row.
     static let bandInset = CGFloat(PanelMetrics.cornerInset)
     static let bandRadius: CGFloat = 10

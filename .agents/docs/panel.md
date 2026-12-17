@@ -21,6 +21,7 @@ Grown, the panel is **glass on solid**. A ground of the window's own material fi
 - Fades are done by masks. An alpha set and animated in one transaction animates from the value it replaced.
 - Results grow the panel on springs of dock2's own, edge by edge (`GrowthMotion`). An edge moving out goes a little past and back; one moving in is critically damped, so the panel never dips into the field. A change mid-flight carries on at the speed the panel has.
 - A screen (a view, Files) lies in a container masked to the glass's shape as it moves, and rides it from the first frame (`ScreenRide`), so it never waits for the glass.
+- A screen with a `minimumSize` is resized by the glass's corners (`CornerGrip`). The panel stays centred over the dock with its foot on the field, so a top corner moves it both ways and a bottom one only across. The glass, the bar and the screen follow the corner at once, with no spring. A size the display has no room for is shown fitted to it, and kept for a display that has.
 
 ## The field's forms
 
